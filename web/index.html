@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Claro — benefits, made clear</title>
+<meta name="description" content="Claro turns complex benefit rules into clear, verified, personal action plans. An accessibility-first multi-agent AI system.">
+<link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to main content</a>
+
+<header class="site-header">
+  <div class="brand">
+    <svg class="logo" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+      <circle cx="24" cy="24" r="22" fill="var(--accent)"/>
+      <path d="M15 25 l6 6 l12 -13" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <div>
+      <p class="brand-name">Claro</p>
+      <p class="brand-tag">Benefits, made clear.</p>
+    </div>
+  </div>
+
+  <div class="a11y-toolbar" role="group" aria-label="Accessibility settings">
+    <button type="button" id="font-down" aria-label="Decrease text size">A−</button>
+    <button type="button" id="font-up" aria-label="Increase text size">A+</button>
+    <button type="button" id="contrast-toggle" aria-pressed="false">High contrast</button>
+    <button type="button" id="dyslexia-toggle" aria-pressed="false">Easier reading</button>
+    <button type="button" id="easyread-toggle" aria-pressed="false">Easy-read mode</button>
+  </div>
+</header>
+
+<main id="main">
+  <section class="intro" aria-labelledby="intro-heading">
+    <h1 id="intro-heading">Tell us your situation. We'll find the help you're entitled to.</h1>
+    <p>
+      Describe your circumstances in your own words. Five AI agents will read the
+      published program rules, check every requirement step by step, <strong>verify
+      their own reasoning</strong>, and build your personal action plan — with a
+      citation for every single claim.
+    </p>
+    <p class="ai-notice" role="note">
+      🤖 You are interacting with an AI system. It gives guidance, not decisions —
+      and it will always ask you to confirm what it understood before planning.
+      Demo uses a fictional sample jurisdiction (Alderbrook).
+    </p>
+  </section>
+
+  <section class="input-section" aria-labelledby="input-heading">
+    <h2 id="input-heading">Your situation</h2>
+
+    <div class="samples" role="group" aria-label="Example situations">
+      <span>Try an example:</span>
+      <button type="button" class="sample-btn" data-sample="ana">Ana — single mother, lost her job</button>
+      <button type="button" class="sample-btn" data-sample="luis">Luis — works part-time with a disability</button>
+      <button type="button" class="sample-btn" data-sample="maria">María — cares for her mother</button>
+    </div>
+
+    <form id="narrative-form">
+      <label for="narrative">Describe your situation (income, housing, family, work…)</label>
+      <textarea id="narrative" name="narrative" rows="5" required
+        placeholder="Example: I lost my job last month. I rent a flat with my two kids and my income is about €950 a month…"></textarea>
+      <button type="submit" id="analyze-btn" class="primary-btn">Check what I can get</button>
+    </form>
+
+    <p id="status" role="status" aria-live="polite"></p>
+  </section>
+
+  <section id="confirm-section" class="hidden" aria-labelledby="confirm-heading">
+    <h2 id="confirm-heading">Step 1 · Did we understand you correctly?</h2>
+    <p>The intake agent extracted this from your words. <strong>Please review and
+    correct anything wrong</strong> — nothing is planned until you confirm.
+    Each fact shows the words it came from.</p>
+    <form id="facts-form"><div id="facts-grid" class="facts-grid"></div>
+      <button type="submit" class="primary-btn" id="confirm-btn">These facts are right — build my plan</button>
+    </form>
+  </section>
+
+  <section id="verdicts-section" class="hidden" aria-labelledby="verdicts-heading">
+    <h2 id="verdicts-heading">Step 2 · Program check, rule by rule</h2>
+    <p id="verification-summary" class="verification"></p>
+    <div id="verdicts" class="verdicts-grid"></div>
+  </section>
+
+  <section id="plan-section" class="hidden" aria-labelledby="plan-heading">
+    <h2 id="plan-heading">Step 3 · Your action plan</h2>
+    <ol id="plan-steps" class="plan-steps"></ol>
+    <div class="plan-extras">
+      <div>
+        <h3>Documents to gather</h3>
+        <ul id="plan-docs" class="doc-list"></ul>
+      </div>
+      <div>
+        <h3>Deadlines to remember</h3>
+        <ul id="plan-deadlines" class="doc-list"></ul>
+      </div>
+    </div>
+    <p id="plan-disclaimer" class="disclaimer"></p>
+    <button type="button" id="print-btn" class="secondary-btn">Print / save this plan</button>
+  </section>
+
+  <section id="trace-section" class="hidden" aria-labelledby="trace-heading">
+    <details>
+      <summary id="trace-heading">🔍 How the agents reasoned (full trace)</summary>
+      <p>Every step below really happened, in this order, with these durations.
+      The verifier audits the other agents before anything reaches you.</p>
+      <ol id="trace-list" class="trace-list"></ol>
+    </details>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <p><strong>Claro</strong> — built for the Microsoft Agents League (Reasoning Agents track)
+  with Microsoft Foundry + Foundry IQ. Guidance only; final decisions always rest with the issuing agency.</p>
+</footer>
+
+<script src="/static/app.js"></script>
+</body>
+</html>
