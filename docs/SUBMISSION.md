@@ -67,6 +67,16 @@ scaling, dyslexia-friendly spacing, full keyboard operability, screen-reader
 tested, printable plan. Accessibility is the product: the system exists to
 make an opaque system navigable for everyone.
 
+**Multilingual & multi-jurisdiction.** Language is an access need and benefit
+rules are country-specific, so both are first-class: the entire experience —
+UI, agent narratives, easy-read text, plans, guardrail refusals — is generated
+in the user's language (English/Spanish today), and each jurisdiction is its
+own rules corpus mapped to its own Foundry IQ knowledge base, so reasoning is
+always scoped to where the user lives (two sample jurisdictions demonstrate
+the same case producing different verdicts under different countries' rules).
+Adapting to a new country means dropping in its corpus — the engine doesn't
+change.
+
 **Hack for Good.** Benefit non-take-up is a massive, measurable community
 problem; Claro is the screening-and-paperwork companion that NGOs, social
 workers, and citizens could run over any jurisdiction's corpus by loading it

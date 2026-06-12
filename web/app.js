@@ -1,40 +1,244 @@
-/* Claro front-end — vanilla JS, no build step, fully keyboard accessible. */
+/* Claro front-end — vanilla JS, no build step, fully keyboard accessible.
+   Bilingual (en/es): static texts via the I18N dictionary; agent-generated
+   content arrives already localized from the backend. */
 "use strict";
 
-// ── Sample personas ──────────────────────────────────────────────────
-const SAMPLES = {
-  ana: "I'm a single mother with two kids. I lost my job last month. We rent a small flat and my income is about €950 a month now. I am 34 and have lived here for 10 years.",
-  luis: "I'm 41 and I have a disability degree of 45%. I work part-time and earn around €1,100 per month. I rent a room and have lived here for 6 years.",
-  maria: "I care for my mother who needs help all day, so I can't work full time. My husband works and we have one child. Our household income is €1,700 a month and we have lived here for 20 years.",
+// ── UI translations ──────────────────────────────────────────────────
+const I18N = {
+  en: {
+    skip: "Skip to main content",
+    tagline: "Benefits, made clear.",
+    language: "Language",
+    contrast: "High contrast",
+    dyslexia: "Easier reading",
+    easyread: "Easy-read mode",
+    title: "Tell us your situation. We'll find the help you're entitled to.",
+    intro: "Describe your circumstances in your own words. Five AI agents will read the published program rules, check every requirement step by step, verify their own reasoning, and build your personal action plan — with a citation for every single claim.",
+    aiNotice: "🤖 You are interacting with an AI system. It gives guidance, not decisions — and it will always ask you to confirm what it understood before planning. Demo uses fictional sample jurisdictions.",
+    yourSituation: "Your situation",
+    whereLive: "Where do you live?",
+    tryExample: "Try an example:",
+    describeLabel: "Describe your situation (income, housing, family, work…)",
+    placeholder: "Example: I lost my job last month. I rent a flat with my two kids and my income is about €950 a month…",
+    analyzeBtn: "Check what I can get",
+    step1: "Step 1 · Did we understand you correctly?",
+    confirmIntro: "The intake agent extracted this from your words. Please review and correct anything wrong — nothing is planned until you confirm. Each fact shows the words it came from.",
+    confirmBtn: "These facts are right — build my plan",
+    step2: "Step 2 · Program check, rule by rule",
+    step3: "Step 3 · Your action plan",
+    documents: "Documents to gather",
+    deadlines: "Deadlines to remember",
+    printBtn: "Print / save this plan",
+    traceTitle: "🔍 How the agents reasoned (full trace)",
+    traceIntro: "Every step below really happened, in this order, with these durations. The verifier audits the other agents before anything reaches you.",
+    footer: "Claro — built for the Microsoft Agents League (Reasoning Agents track) with Microsoft Foundry + Foundry IQ. Guidance only; final decisions always rest with the issuing agency.",
+    analyzing: "The agents are reading your situation…",
+    replanning: "Re-checking every rule with your confirmed facts…",
+    planError: "Could not build the plan. Please try again.",
+    genericError: "Something went wrong.",
+    fromYourWords: "From your words:",
+    notSure: "— not sure —",
+    yes: "yes",
+    no: "no",
+    yourAnswer: "your answer:",
+    source: "source",
+    noDocs: "No extra documents needed.",
+    noDeadlines: "No urgent deadlines.",
+    verifPassed: "🛡️ Verifier audit: PASSED — ",
+    verifIssues: "⚠️ Verifier audit: issues found — ",
+    verifChecks: "{n} checks across grounding, status logic, number consistency and profile sanity ({p} pass(es)).",
+    verifProvisional: " These verdicts are provisional until you confirm your facts.",
+    status: {
+      likely_eligible: "✅ Likely eligible",
+      not_eligible: "❌ Not eligible",
+      needs_info: "❓ We need more info",
+    },
+    facts: {
+      monthly_income_eur: "Monthly household income (€)",
+      household_size: "People in your household",
+      age: "Your age",
+      children_count: "Dependent children",
+      housing_status: "Your housing",
+      employment_status: "Your work situation",
+      disability_status: "Recognized disability?",
+      disability_degree_pct: "Disability degree (%)",
+      is_carer: "Do you care for a dependent person?",
+      residency_years: "Years living in the area",
+      savings_eur: "Household savings (€)",
+    },
+    enums: {
+      renting: "renting", owner: "owner", with_family: "with family", homeless: "homeless",
+      employed: "employed", unemployed: "unemployed", self_employed: "self-employed",
+      retired: "retired", student: "student",
+    },
+  },
+  es: {
+    skip: "Saltar al contenido principal",
+    tagline: "Las ayudas, claras.",
+    language: "Idioma",
+    contrast: "Alto contraste",
+    dyslexia: "Lectura cómoda",
+    easyread: "Modo lectura fácil",
+    title: "Cuéntanos tu situación. Encontraremos las ayudas que te corresponden.",
+    intro: "Describe tus circunstancias con tus propias palabras. Cinco agentes de IA leerán las normas publicadas de los programas, comprobarán cada requisito paso a paso, verificarán su propio razonamiento y construirán tu plan de acción personal — con una cita para cada afirmación.",
+    aiNotice: "🤖 Estás interactuando con un sistema de IA. Ofrece orientación, no decisiones — y siempre te pedirá confirmar lo que ha entendido antes de planificar. La demo usa jurisdicciones ficticias de muestra.",
+    yourSituation: "Tu situación",
+    whereLive: "¿Dónde vives?",
+    tryExample: "Prueba un ejemplo:",
+    describeLabel: "Describe tu situación (ingresos, vivienda, familia, trabajo…)",
+    placeholder: "Ejemplo: Perdí mi trabajo el mes pasado. Vivo de alquiler con mis dos hijos y mis ingresos son de unos 950 € al mes…",
+    analyzeBtn: "Comprobar qué me corresponde",
+    step1: "Paso 1 · ¿Te hemos entendido bien?",
+    confirmIntro: "El agente de entrada ha extraído esto de tus palabras. Revisa y corrige lo que esté mal — no se planifica nada hasta que confirmes. Cada dato muestra las palabras de las que procede.",
+    confirmBtn: "Los datos son correctos — crear mi plan",
+    step2: "Paso 2 · Comprobación de programas, regla a regla",
+    step3: "Paso 3 · Tu plan de acción",
+    documents: "Documentos que reunir",
+    deadlines: "Plazos a recordar",
+    printBtn: "Imprimir / guardar este plan",
+    traceTitle: "🔍 Cómo razonaron los agentes (traza completa)",
+    traceIntro: "Cada paso de abajo ocurrió de verdad, en este orden y con estas duraciones. El verificador audita a los demás agentes antes de que nada llegue a ti.",
+    footer: "Claro — creado para la Microsoft Agents League (track Reasoning Agents) con Microsoft Foundry + Foundry IQ. Solo orientación; la decisión final corresponde siempre al organismo competente.",
+    analyzing: "Los agentes están leyendo tu situación…",
+    replanning: "Recomprobando cada regla con tus datos confirmados…",
+    planError: "No se pudo crear el plan. Inténtalo de nuevo.",
+    genericError: "Algo ha ido mal.",
+    fromYourWords: "De tus palabras:",
+    notSure: "— no lo sé —",
+    yes: "sí",
+    no: "no",
+    yourAnswer: "tu respuesta:",
+    source: "fuente",
+    noDocs: "No hacen falta documentos adicionales.",
+    noDeadlines: "No hay plazos urgentes.",
+    verifPassed: "🛡️ Auditoría del verificador: SUPERADA — ",
+    verifIssues: "⚠️ Auditoría del verificador: incidencias — ",
+    verifChecks: "{n} comprobaciones de citas, lógica de estados, consistencia de números y sensatez del perfil ({p} pasada(s)).",
+    verifProvisional: " Estos veredictos son provisionales hasta que confirmes tus datos.",
+    status: {
+      likely_eligible: "✅ Probablemente con derecho",
+      not_eligible: "❌ Sin derecho",
+      needs_info: "❓ Falta información",
+    },
+    facts: {
+      monthly_income_eur: "Ingresos mensuales del hogar (€)",
+      household_size: "Personas en tu hogar",
+      age: "Tu edad",
+      children_count: "Hijos a tu cargo",
+      housing_status: "Tu vivienda",
+      employment_status: "Tu situación laboral",
+      disability_status: "¿Discapacidad reconocida?",
+      disability_degree_pct: "Grado de discapacidad (%)",
+      is_carer: "¿Cuidas de una persona dependiente?",
+      residency_years: "Años viviendo en la zona",
+      savings_eur: "Ahorros del hogar (€)",
+    },
+    enums: {
+      renting: "de alquiler", owner: "en propiedad", with_family: "con familia", homeless: "sin hogar",
+      employed: "con empleo", unemployed: "en paro", self_employed: "autónomo/a",
+      retired: "jubilado/a", student: "estudiante",
+    },
+  },
 };
 
-// Mirror of the backend fact schema, for the confirmation form.
+// ── Sample personas per language (samples switch jurisdiction too) ───
+const SAMPLES = {
+  en: [
+    { label: "Ana — single mother, lost her job", jurisdiction: "alderbrook",
+      text: "I'm a single mother with two kids. I lost my job last month. We rent a small flat and my income is about €950 a month now. I am 34 and have lived here for 10 years." },
+    { label: "Luis — works part-time with a disability", jurisdiction: "alderbrook",
+      text: "I'm 41 and I have a disability degree of 45%. I work part-time and earn around €1,100 per month. I rent a room and have lived here for 6 years." },
+    { label: "María — cares for her mother", jurisdiction: "alderbrook",
+      text: "I care for my mother who needs help all day, so I can't work full time. My husband works and we have one child. Our household income is €1,700 a month and we have lived here for 20 years." },
+  ],
+  es: [
+    { label: "Ana — madre soltera, perdió su trabajo", jurisdiction: "valdeluz",
+      text: "Soy madre soltera con dos hijos. Perdí mi trabajo el mes pasado. Vivimos de alquiler y mis ingresos son de unos 950 € al mes. Tengo 34 años y llevo 10 años viviendo aquí." },
+    { label: "Luis — trabaja a tiempo parcial, con discapacidad", jurisdiction: "valdeluz",
+      text: "Tengo 41 años y una discapacidad del 45%. Trabajo a tiempo parcial con ingresos de 1.100 € al mes. Vivo de alquiler y llevo 6 años aquí." },
+    { label: "María — cuida de su madre", jurisdiction: "valdeluz",
+      text: "Cuido de mi madre, que necesita ayuda todo el día, así que no puedo trabajar a jornada completa. Mi marido trabaja y tenemos una hija. Ingresos de 1.700 € al mes y llevamos 20 años viviendo aquí." },
+  ],
+};
+
 const FACT_FIELDS = [
-  { key: "monthly_income_eur", label: "Monthly household income (€)", type: "number" },
-  { key: "household_size", label: "People in your household", type: "number" },
-  { key: "age", label: "Your age", type: "number" },
-  { key: "children_count", label: "Dependent children", type: "number" },
-  { key: "housing_status", label: "Your housing", type: "select",
-    options: ["", "renting", "owner", "with_family", "homeless"] },
-  { key: "employment_status", label: "Your work situation", type: "select",
-    options: ["", "employed", "unemployed", "self_employed", "retired", "student"] },
-  { key: "disability_status", label: "Recognized disability?", type: "bool" },
-  { key: "disability_degree_pct", label: "Disability degree (%)", type: "number" },
-  { key: "is_carer", label: "Do you care for a dependent person?", type: "bool" },
-  { key: "residency_years", label: "Years living in the area", type: "number" },
-  { key: "savings_eur", label: "Household savings (€)", type: "number" },
+  { key: "monthly_income_eur", type: "number" },
+  { key: "household_size", type: "number" },
+  { key: "age", type: "number" },
+  { key: "children_count", type: "number" },
+  { key: "housing_status", type: "select", options: ["", "renting", "owner", "with_family", "homeless"] },
+  { key: "employment_status", type: "select", options: ["", "employed", "unemployed", "self_employed", "retired", "student"] },
+  { key: "disability_status", type: "bool" },
+  { key: "disability_degree_pct", type: "number" },
+  { key: "is_carer", type: "bool" },
+  { key: "residency_years", type: "number" },
+  { key: "savings_eur", type: "number" },
 ];
 
-const STATUS_TEXT = {
-  likely_eligible: "✅ Likely eligible",
-  not_eligible: "❌ Not eligible",
-  needs_info: "❓ We need more info",
-};
-
 const $ = (id) => document.getElementById(id);
+let locale = "en";
 let caseId = null;
 let lastAnalysis = null;
 let easyRead = false;
+
+const tr = (key) => I18N[locale][key];
+
+// ── Language & static text ───────────────────────────────────────────
+function applyI18n() {
+  document.documentElement.lang = locale;
+  document.querySelectorAll("[data-i18n]").forEach((element) => {
+    element.textContent = tr(element.dataset.i18n);
+  });
+  document.querySelectorAll("[data-i18n-placeholder]").forEach((element) => {
+    element.placeholder = tr(element.dataset.i18nPlaceholder);
+  });
+  renderSamples();
+}
+
+$("lang-select").addEventListener("change", (event) => {
+  locale = event.target.value;
+  applyI18n();
+  // Pair the default jurisdiction with the language (user can override).
+  const preferred = locale === "es" ? "valdeluz" : "alderbrook";
+  const select = $("jurisdiction-select");
+  if ([...select.options].some((o) => o.value === preferred)) select.value = preferred;
+});
+
+function renderSamples() {
+  const container = $("sample-buttons");
+  container.textContent = "";
+  SAMPLES[locale].forEach((sample) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "sample-btn";
+    button.textContent = sample.label;
+    button.addEventListener("click", () => {
+      $("narrative").value = sample.text;
+      const select = $("jurisdiction-select");
+      if ([...select.options].some((o) => o.value === sample.jurisdiction)) {
+        select.value = sample.jurisdiction;
+      }
+      $("narrative").focus();
+    });
+    container.appendChild(button);
+  });
+}
+
+// ── Jurisdictions from the backend ───────────────────────────────────
+async function loadMeta() {
+  try {
+    const response = await fetch("/api/meta");
+    const meta = await response.json();
+    const select = $("jurisdiction-select");
+    select.textContent = "";
+    meta.jurisdictions.forEach((jurisdiction) => {
+      const option = document.createElement("option");
+      option.value = jurisdiction.id;
+      option.textContent = jurisdiction.label;
+      select.appendChild(option);
+    });
+  } catch (e) { /* offline page preview: selector stays empty */ }
+}
 
 // ── Accessibility toolbar ────────────────────────────────────────────
 let fontScale = 1;
@@ -57,29 +261,25 @@ bindToggle("contrast-toggle", (on) => document.documentElement.classList.toggle(
 bindToggle("dyslexia-toggle", (on) => document.documentElement.classList.toggle("dyslexia-friendly", on));
 bindToggle("easyread-toggle", (on) => { easyRead = on; rerenderNarratives(); });
 
-// ── Samples ──────────────────────────────────────────────────────────
-document.querySelectorAll(".sample-btn").forEach((button) => {
-  button.addEventListener("click", () => {
-    $("narrative").value = SAMPLES[button.dataset.sample];
-    $("narrative").focus();
-  });
-});
-
 // ── Phase 1: analyze ─────────────────────────────────────────────────
 $("narrative-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const narrative = $("narrative").value.trim();
-  setStatus("The agents are reading your situation…");
+  setStatus(tr("analyzing"));
   $("analyze-btn").disabled = true;
   try {
     const response = await fetch("/api/analyze", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ narrative }),
+      body: JSON.stringify({
+        narrative: narrative,
+        locale: locale,
+        jurisdiction: $("jurisdiction-select").value || "alderbrook",
+      }),
     });
     if (!response.ok) {
       const err = await response.json();
-      throw new Error(err.detail && err.detail.message ? err.detail.message : "Something went wrong.");
+      throw new Error(err.detail && err.detail.message ? err.detail.message : tr("genericError"));
     }
     lastAnalysis = await response.json();
     caseId = lastAnalysis.case_id;
@@ -104,7 +304,7 @@ $("narrative-form").addEventListener("submit", async (event) => {
 $("facts-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const corrected = collectFacts();
-  setStatus("Re-checking every rule with your confirmed facts…");
+  setStatus(tr("replanning"));
   $("confirm-btn").disabled = true;
   try {
     const response = await fetch("/api/plan", {
@@ -112,7 +312,7 @@ $("facts-form").addEventListener("submit", async (event) => {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ case_id: caseId, corrected_facts: corrected }),
     });
-    if (!response.ok) throw new Error("Could not build the plan. Please try again.");
+    if (!response.ok) throw new Error(tr("planError"));
     const result = await response.json();
     setStatus("");
     renderVerdicts(result.verdicts, result.verification, false);
@@ -141,7 +341,7 @@ function renderFactsForm(profile) {
 
     const label = document.createElement("label");
     label.setAttribute("for", "fact-" + field.key);
-    label.textContent = field.label;
+    label.textContent = I18N[locale].facts[field.key];
     wrapper.appendChild(label);
 
     let input;
@@ -151,7 +351,10 @@ function renderFactsForm(profile) {
       options.forEach((option) => {
         const element = document.createElement("option");
         element.value = option;
-        element.textContent = option === "" ? "— not sure —" : option.replace(/_/g, " ");
+        element.textContent =
+          option === "" ? tr("notSure")
+          : field.type === "bool" ? tr(option)
+          : I18N[locale].enums[option] || option;
         input.appendChild(element);
       });
       if (known) {
@@ -172,7 +375,7 @@ function renderFactsForm(profile) {
     if (known && known.source_quote) {
       const quote = document.createElement("span");
       quote.className = "source-quote";
-      quote.textContent = 'From your words: "' + known.source_quote + '"';
+      quote.textContent = tr("fromYourWords") + ' "' + known.source_quote + '"';
       wrapper.appendChild(quote);
     }
     grid.appendChild(wrapper);
@@ -194,18 +397,17 @@ function collectFacts() {
 function renderVerdicts(verdicts, verification, provisional) {
   const summary = $("verification-summary");
   summary.textContent =
-    (verification.passed ? "🛡️ Verifier audit: PASSED — " : "⚠️ Verifier audit: issues found — ") +
-    verification.checks_run + " checks across grounding, status logic, " +
-    "number consistency and profile sanity (" + verification.iterations + " pass" +
-    (verification.iterations > 1 ? "es" : "") + ")." +
-    (provisional ? " These verdicts are provisional until you confirm your facts." : "");
+    (verification.passed ? tr("verifPassed") : tr("verifIssues")) +
+    tr("verifChecks").replace("{n}", verification.checks_run).replace("{p}", verification.iterations) +
+    (provisional ? tr("verifProvisional") : "");
 
   const container = $("verdicts");
   container.textContent = "";
   verdicts.forEach((verdict) => {
+    const statusText = I18N[locale].status[verdict.status];
     const card = document.createElement("article");
     card.className = "verdict-card " + verdict.status;
-    card.setAttribute("aria-label", verdict.program_name + ": " + STATUS_TEXT[verdict.status]);
+    card.setAttribute("aria-label", verdict.program_name + ": " + statusText);
 
     const head = document.createElement("div");
     head.className = "verdict-head";
@@ -214,7 +416,7 @@ function renderVerdicts(verdicts, verification, provisional) {
     title.textContent = verdict.program_name;
     const badge = document.createElement("span");
     badge.className = "badge " + verdict.status;
-    badge.textContent = STATUS_TEXT[verdict.status];
+    badge.textContent = statusText;
     head.appendChild(title);
     head.appendChild(badge);
     card.appendChild(head);
@@ -242,14 +444,15 @@ function renderVerdicts(verdicts, verification, provisional) {
       item.appendChild(mark);
 
       const body = document.createElement("div");
-      body.appendChild(document.createTextNode(criterion.label + " — your answer: " + criterion.actual + ". "));
+      body.appendChild(document.createTextNode(
+        criterion.label + " — " + tr("yourAnswer") + " " + criterion.actual + ". "));
 
       if (criterion.citation) {
         const quoteId = "quote-" + verdict.program_id + "-" + index;
         const citeButton = document.createElement("button");
         citeButton.type = "button";
         citeButton.className = "cite-btn";
-        citeButton.textContent = "source " + criterion.citation.section;
+        citeButton.textContent = tr("source") + " " + criterion.citation.section;
         citeButton.setAttribute("aria-expanded", "false");
         citeButton.setAttribute("aria-controls", quoteId);
         const quote = document.createElement("span");
@@ -288,8 +491,8 @@ function renderPlan(plan) {
     steps.appendChild(item);
   });
 
-  fillList("plan-docs", plan.documents, "No extra documents needed.");
-  fillList("plan-deadlines", plan.deadlines, "No urgent deadlines.");
+  fillList("plan-docs", plan.documents, tr("noDocs"));
+  fillList("plan-deadlines", plan.deadlines, tr("noDeadlines"));
   $("plan-disclaimer").textContent = plan.disclaimer;
 }
 
@@ -337,5 +540,7 @@ function setStatus(message, isError) {
 function show(id) { $(id).classList.remove("hidden"); }
 function hide(id) { $(id).classList.add("hidden"); }
 
-// Make section headings focusable for focus management.
 ["confirm-heading", "plan-heading"].forEach((id) => $(id).setAttribute("tabindex", "-1"));
+
+applyI18n();
+loadMeta();

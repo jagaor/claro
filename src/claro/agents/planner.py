@@ -2,7 +2,8 @@
 
 The plan structure is deterministic (steps, document checklist, deadlines,
 citations); in live mode the Foundry model only rewrites step *prose* for
-warmth and clarity. Order of steps follows how caseworkers actually advise:
+warmth and clarity, in the user's language. Order of steps follows how
+caseworkers actually advise:
 1. resolve unknowns (cheapest way to unlock more help),
 2. submit applications for likely-eligible programs,
 3. follow-ups and renewals.
@@ -10,45 +11,11 @@ warmth and clarity. Order of steps follows how caseworkers actually advise:
 
 from typing import Dict, List
 
+from ..i18n import t, tmap
 from ..knowledge.corpus import Program
 from ..models import ActionPlan, Citation, PlanStep, ProgramVerdict
 from ..providers.base import ChatProvider
 from ..telemetry import Tracer
-
-DISCLAIMER = (
-    "Claro is an AI assistant and this plan is guidance, not a decision. "
-    "Final eligibility is always determined by the issuing agency. "
-    "This demo uses a fictional sample corpus (Alderbrook)."
-)
-
-# Which document typically proves a fact the system still needs.
-_FACT_EVIDENCE = {
-    "monthly_income_eur": "Recent payslips or a bank statement showing monthly income",
-    "household_size": "Municipal registration certificate listing household members",
-    "age": "ID document showing date of birth",
-    "disability_status": "Official disability recognition certificate",
-    "disability_degree_pct": "Official disability certificate stating the degree (%)",
-    "is_carer": "Care arrangement statement or dependent's certificate",
-    "children_count": "Family book or birth certificates",
-    "employment_status": "Employment contract or unemployment registration",
-    "housing_status": "Rental contract or property deed",
-    "residency_years": "Historical municipal registration certificate",
-    "savings_eur": "Bank statement showing current balance",
-}
-
-_FACT_QUESTION = {
-    "monthly_income_eur": "your total household income per month",
-    "household_size": "how many people live in your household",
-    "age": "your age",
-    "disability_status": "whether you have a recognized disability",
-    "disability_degree_pct": "your recognized disability degree (%)",
-    "is_carer": "whether you care for a dependent person",
-    "children_count": "how many dependent children live with you",
-    "employment_status": "your current work situation",
-    "housing_status": "whether you rent or own your home",
-    "residency_years": "how long you have lived in the area",
-    "savings_eur": "your household savings",
-}
 
 
 class PlannerAgent:
@@ -58,8 +25,13 @@ class PlannerAgent:
         self.provider = provider
         self.corpus = corpus
 
-    def run(self, verdicts: List[ProgramVerdict], tracer: Tracer) -> ActionPlan:
+    def run(
+        self, verdicts: List[ProgramVerdict], tracer: Tracer, locale: str = "en"
+    ) -> ActionPlan:
         with tracer.span(self.name, "build_plan") as meta:
+            fact_question = tmap(locale, "fact_question")
+            fact_evidence = tmap(locale, "fact_evidence")
+
             steps: List[PlanStep] = []
             documents: List[str] = []
             deadlines: List[str] = []
@@ -75,14 +47,22 @@ class PlannerAgent:
                     if fact in asked:
                         continue
                     asked.append(fact)
-                    evidence = _FACT_EVIDENCE.get(fact, "A document that proves this")
+                    evidence = fact_evidence.get(fact, t(locale, "fallback_evidence"))
                     steps.append(
                         PlanStep(
                             order=order,
-                            title="Confirm {}".format(_FACT_QUESTION.get(fact, fact)),
-                            detail="{}. Once confirmed, Claro can settle your "
-                            "eligibility for {}.".format(evidence, verdict.program_name),
-                            easy_read="Find this paper: {}.".format(evidence),
+                            title=t(
+                                locale,
+                                "step_confirm_title",
+                                question=fact_question.get(fact, fact),
+                            ),
+                            detail=t(
+                                locale,
+                                "step_confirm_detail",
+                                evidence=evidence,
+                                program=verdict.program_name,
+                            ),
+                            easy_read=t(locale, "step_confirm_easy", evidence=evidence),
                         )
                     )
                     order += 1
@@ -96,12 +76,19 @@ class PlannerAgent:
                 steps.append(
                     PlanStep(
                         order=order,
-                        title="Apply for {}".format(program.name),
-                        detail="{} Benefit: {}. {}".format(
-                            how, program.benefit, program.deadline_note
+                        title=t(locale, "step_apply_title", program=program.name),
+                        detail=t(
+                            locale,
+                            "step_apply_detail",
+                            how=how,
+                            benefit=program.benefit,
+                            deadline=program.deadline_note,
                         ).strip(),
-                        easy_read="Ask for this help: {}. {}".format(
-                            program.name, program.deadline_note
+                        easy_read=t(
+                            locale,
+                            "step_apply_easy",
+                            program=program.name,
+                            deadline=program.deadline_note,
                         ),
                         program_id=program.id,
                     )
@@ -127,11 +114,9 @@ class PlannerAgent:
                 steps.append(
                     PlanStep(
                         order=order,
-                        title="Keep proof of every application",
-                        detail="Save submission receipts and reference numbers; "
-                        "agencies may take weeks to reply and proof protects "
-                        "your application date.",
-                        easy_read="Keep all papers and receipts in one folder.",
+                        title=t(locale, "step_proof_title"),
+                        detail=t(locale, "step_proof_detail"),
+                        easy_read=t(locale, "step_proof_easy"),
                     )
                 )
 
@@ -141,27 +126,28 @@ class PlannerAgent:
                     deduped_documents.append(document)
 
             plan = ActionPlan(
-                steps=self._polish(steps),
+                steps=self._polish(steps, locale),
                 documents=deduped_documents,
                 deadlines=deadlines,
                 citations=citations,
-                disclaimer=DISCLAIMER,
+                disclaimer=t(locale, "disclaimer"),
             )
             meta["detail"] = "Plan: {} steps, {} documents, {} deadlines".format(
                 len(plan.steps), len(plan.documents), len(plan.deadlines)
             )
             return plan
 
-    def _polish(self, steps: List[PlanStep]) -> List[PlanStep]:
+    def _polish(self, steps: List[PlanStep], locale: str) -> List[PlanStep]:
         """Live mode: rewrite step prose only. Structure is never altered."""
         if not self.provider.is_live:
             return steps
+        language = {"en": "English", "es": "Spanish"}.get(locale, "English")
         for step in steps:
             polished = self.provider.complete(
                 system=(
                     "Rewrite this instruction in 1-2 warm, plain-language "
-                    "sentences (B1 English). Keep every fact, document name, "
-                    "number, and deadline exactly as given. No new claims."
+                    "sentences in {} (CEFR B1). Keep every fact, document name, "
+                    "number, and deadline exactly as given. No new claims.".format(language)
                 ),
                 user=step.detail,
                 temperature=0.3,

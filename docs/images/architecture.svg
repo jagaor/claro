@@ -19,7 +19,7 @@
   <rect x="36" y="120" width="230" height="190" rx="14" fill="#ffffff" stroke="#0f6e5d" stroke-width="2.5"/>
   <text x="151" y="150" text-anchor="middle" font-size="17" font-weight="700" fill="#1a2733">Person seeking help</text>
   <text x="151" y="176" text-anchor="middle" font-size="13.5" fill="#44566b">Accessible web UI (WCAG 2.2 AA)</text>
-  <text x="50" y="202" font-size="12.5" fill="#44566b">• plain-language &amp; easy-read modes</text>
+  <text x="50" y="202" font-size="12.5" fill="#44566b">• bilingual (EN/ES) · easy-read mode</text>
   <text x="50" y="222" font-size="12.5" fill="#44566b">• high contrast · adjustable text</text>
   <text x="50" y="242" font-size="12.5" fill="#44566b">• dyslexia-friendly spacing</text>
   <text x="50" y="262" font-size="12.5" fill="#44566b">• full keyboard &amp; screen-reader</text>
@@ -93,7 +93,7 @@
   <text x="1052" y="364" text-anchor="middle" font-size="16" font-weight="700" fill="#0f6e5d">Foundry IQ</text>
   <text x="1052" y="386" text-anchor="middle" font-size="13" fill="#44566b">knowledge base · agentic retrieval</text>
   <text x="914" y="412" font-size="12.5" fill="#44566b">• built on Azure AI Search</text>
-  <text x="914" y="432" font-size="12.5" fill="#44566b">• program corpus chunked by section</text>
+  <text x="914" y="432" font-size="12.5" fill="#44566b">• per-jurisdiction corpora (EN · ES)</text>
   <text x="914" y="452" font-size="12.5" fill="#44566b">• grounded, citable passages (§x.y)</text>
   <text x="914" y="472" font-size="12.5" fill="#44566b">• same-contract local emulator for</text>
   <text x="924" y="490" font-size="12.5" fill="#44566b">  offline demo, CI and evals</text>

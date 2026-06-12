@@ -35,18 +35,32 @@ def health() -> dict:
         "mode": orchestrator.mode,
         "knowledge_backend": orchestrator.store.name,
         "programs_loaded": len(orchestrator.corpus),
+        "jurisdictions": [j["id"] for j in orchestrator.jurisdictions()],
+    }
+
+
+@app.get("/api/meta")
+def meta() -> dict:
+    """Languages and jurisdictions the UI can offer."""
+    return {
+        "locales": ["en", "es"],
+        "jurisdictions": orchestrator.jurisdictions(),
     }
 
 
 @app.post("/api/analyze", response_model=AnalyzeResponse)
 def analyze(request: AnalyzeRequest) -> AnalyzeResponse:
     try:
-        return orchestrator.analyze(request.narrative)
+        return orchestrator.analyze(
+            request.narrative, request.locale, request.jurisdiction
+        )
     except GuardrailViolation as violation:
         raise HTTPException(
             status_code=422,
             detail={"reason": violation.reason, "message": violation.user_message},
         )
+    except KeyError:
+        raise HTTPException(status_code=404, detail="Unknown jurisdiction")
 
 
 @app.post("/api/plan", response_model=PlanResponse)

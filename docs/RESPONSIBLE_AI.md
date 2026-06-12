@@ -70,11 +70,15 @@ rather than a rubber stamp.
 
 ## 7. Honest limits
 
-- The demo corpus is **fictional** (Alderbrook). Real deployment requires the
-  issuing agency's authoritative corpus in Foundry IQ, owner-reviewed rule
-  trees, and legal review of the disclaimer language.
-- Heuristic extraction is English-only; live mode inherits the model's
-  multilingual ability but evals should be extended before relying on it.
+- The demo corpora are **fictional** (Alderbrook, Valdeluz). Real deployment
+  requires the issuing agency's authoritative corpus in Foundry IQ,
+  owner-reviewed rule trees, and legal review of the disclaimer language.
+- Offline heuristic extraction covers English and Spanish; live mode inherits
+  the model's broader multilingual ability, but each new language should get
+  its own locale catalog and golden eval cases before being offered.
+- Jurisdiction scoping prevents cross-country rule mixing by construction,
+  but selecting the *right* jurisdiction remains the user's choice — a real
+  deployment should infer and confirm it explicitly.
 - PII redaction is pattern-based; names and free-text addresses can slip
   through. Production should add Azure AI Language PII detection.
 - Fairness: rule trees apply identical thresholds to everyone by

@@ -14,10 +14,13 @@ or a leaf condition:
      "cite": "§2.2", "label": "Monthly household income ≤ €1,600"}
 
 Three-valued logic: a missing fact yields "unknown", never a guess.
+Criterion labels come from the (jurisdiction-language) corpus; the engine's
+own connective text is localized through the i18n catalogs.
 """
 
 from typing import Any, Dict, List, Optional, Tuple
 
+from .i18n import t, tmap
 from .models import CaseProfile, Citation, CriterionResult
 
 MET = "met"
@@ -36,22 +39,10 @@ _OPS = {
     "is_false": lambda a, b: bool(a) is False,
 }
 
-_OP_TEXT = {
-    "eq": "is",
-    "ne": "is not",
-    "gte": "is at least",
-    "lte": "is at most",
-    "gt": "is more than",
-    "lt": "is less than",
-    "in": "is one of",
-    "is_true": "is yes",
-    "is_false": "is no",
-}
 
-
-def _format_value(v: Any) -> str:
+def _format_value(v: Any, locale: str) -> str:
     if isinstance(v, bool):
-        return "yes" if v else "no"
+        return t(locale, "yes") if v else t(locale, "no")
     if isinstance(v, float) and v == int(v):
         return str(int(v))
     if isinstance(v, (list, tuple)):
@@ -65,12 +56,14 @@ def _eval_leaf(
     program_id: str,
     sections: Dict[str, Tuple[str, str]],
     source: str,
+    locale: str,
 ) -> CriterionResult:
     fact = cond["fact"]
     op = cond.get("op", "eq")
     expected = cond.get("value")
+    op_text = tmap(locale, "op_text")
     label = cond.get("label") or "{} {} {}".format(
-        fact.replace("_", " "), _OP_TEXT.get(op, op), _format_value(expected)
+        fact.replace("_", " "), op_text.get(op, op), _format_value(expected, locale)
     )
 
     citation: Optional[Citation] = None
@@ -82,7 +75,7 @@ def _eval_leaf(
         )
 
     actual = profile.value_of(fact)
-    expected_text = "{} {}".format(_OP_TEXT.get(op, op), _format_value(expected))
+    expected_text = "{} {}".format(op_text.get(op, op), _format_value(expected, locale))
 
     if actual is None:
         return CriterionResult(
@@ -90,9 +83,9 @@ def _eval_leaf(
             label=label,
             status=UNKNOWN,
             expected=expected_text,
-            actual="not provided",
+            actual=t(locale, "not_provided"),
             citation=citation,
-            explanation="We don't know this about your situation yet.",
+            explanation=t(locale, "unknown_fact"),
         )
 
     try:
@@ -103,9 +96,9 @@ def _eval_leaf(
             label=label,
             status=UNKNOWN,
             expected=expected_text,
-            actual=_format_value(actual),
+            actual=_format_value(actual, locale),
             citation=citation,
-            explanation="The provided value could not be compared to this rule.",
+            explanation=t(locale, "uncomparable"),
         )
 
     return CriterionResult(
@@ -113,14 +106,12 @@ def _eval_leaf(
         label=label,
         status=MET if ok else NOT_MET,
         expected=expected_text,
-        actual=_format_value(actual),
+        actual=_format_value(actual, locale),
         citation=citation,
-        explanation=(
-            "Your answer ({}) satisfies this requirement.".format(_format_value(actual))
-            if ok
-            else "Your answer ({}) does not satisfy this requirement.".format(
-                _format_value(actual)
-            )
+        explanation=t(
+            locale,
+            "satisfies" if ok else "not_satisfies",
+            value=_format_value(actual, locale),
         ),
     )
 
@@ -153,6 +144,7 @@ def evaluate_tree(
     program_id: str,
     sections: Dict[str, Tuple[str, str]],
     source: str,
+    locale: str = "en",
 ) -> Tuple[str, List[CriterionResult]]:
     """Recursively evaluate a rule tree.
 
@@ -165,7 +157,7 @@ def evaluate_tree(
             results: List[CriterionResult] = []
             for child in node[kind]:
                 status, child_results = evaluate_tree(
-                    child, profile, program_id, sections, source
+                    child, profile, program_id, sections, source, locale
                 )
                 child_statuses.append(status)
                 if kind == "none_of":
@@ -174,16 +166,14 @@ def evaluate_tree(
                     for r in child_results:
                         if r.status == MET:
                             r.status = NOT_MET
-                            r.explanation = (
-                                "This rule disqualifies you: " + r.explanation
-                            )
+                            r.explanation = t(locale, "disqualifies") + r.explanation
                         elif r.status == NOT_MET:
                             r.status = MET
-                            r.explanation = "This disqualifier does not apply to you."
+                            r.explanation = t(locale, "disqualifier_clear")
                 results.extend(child_results)
             return _combine(kind, child_statuses), results
 
-    return_status = _eval_leaf(node, profile, program_id, sections, source)
+    return_status = _eval_leaf(node, profile, program_id, sections, source, locale)
     return return_status.status, [return_status]
 
 

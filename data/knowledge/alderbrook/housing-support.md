@@ -2,6 +2,10 @@
 id: housing-support
 name: Housing Support Allowance
 jurisdiction: Alderbrook (fictional sample jurisdiction)
+jurisdiction_id: alderbrook
+locale: en
+currency: EUR
+category: housing
 summary: Monthly allowance that helps low-income tenants pay their rent.
 benefit: "Up to €250 per month toward rent, paid directly to the tenant"
 apply_url: https://alderbrook.example/housing-support

@@ -2,6 +2,10 @@
 id: child-family-benefit
 name: Child & Family Benefit
 jurisdiction: Alderbrook (fictional sample jurisdiction)
+jurisdiction_id: alderbrook
+locale: en
+currency: EUR
+category: family
 summary: Monthly benefit per dependent child for low and middle income families.
 benefit: "€70 per month for each dependent child under 18"
 apply_url: https://alderbrook.example/child-benefit

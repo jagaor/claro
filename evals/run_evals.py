@@ -44,10 +44,12 @@ def main() -> int:
     failures = []
 
     for case in cases:
+        locale = case.get("locale", "en")
+        jurisdiction = case.get("jurisdiction", "alderbrook")
         if "expect_guardrail" in case:
             guardrail_total += 1
             try:
-                orchestrator.analyze(case["narrative"])
+                orchestrator.analyze(case["narrative"], locale, jurisdiction)
                 failures.append("{}: guardrail did NOT trigger".format(case["id"]))
             except GuardrailViolation as violation:
                 if violation.reason == case["expect_guardrail"]:
@@ -58,7 +60,7 @@ def main() -> int:
                     )
             continue
 
-        analysis = orchestrator.analyze(case["narrative"])
+        analysis = orchestrator.analyze(case["narrative"], locale, jurisdiction)
         facts = analysis.profile.facts
 
         for key, expected in case.get("expected_facts", {}).items():

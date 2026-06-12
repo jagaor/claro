@@ -8,7 +8,9 @@ decisions came first, not last.
 
 - People with **low literacy** or for whom the official language is not
   their first language → plain-language output (B1), **easy-read mode**
-  with short sentences and one idea per line.
+  with short sentences and one idea per line, and a **fully bilingual
+  experience (EN/ES)** — every agent output is generated in the user's
+  language, not machine-translated after the fact.
 - People with **cognitive disabilities** → one question at a time, explicit
   step numbers, no time limits, consistent layout, confirmation before
   anything happens.
@@ -53,6 +55,7 @@ simplification. The toggle swaps all of them at once.
 
 - The dyslexia toggle uses spacing adjustments; bundling a specialized font
   (e.g. Atkinson Hyperlegible files) would strengthen it.
-- Heuristic extraction (offline mode) is English-only; the live model
-  handles more languages but the UI copy is English.
+- The product is fully bilingual (English/Spanish) — UI, agent narratives,
+  plans and refusals; additional languages need a locale catalog plus
+  extraction patterns (offline) and eval cases.
 - No voice input yet — planned, as typing is itself a barrier for some users.

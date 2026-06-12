@@ -83,6 +83,17 @@ body {
   background: var(--accent); color: var(--accent-ink); border-color: var(--accent);
 }
 
+.a11y-toolbar select, .field-row select {
+  background: var(--surface); color: var(--ink);
+  border: 2px solid var(--border); border-radius: var(--radius);
+  padding: 0.45rem 0.6rem; font-size: 0.95rem; min-height: 44px;
+}
+.select-label { font-weight: 600; }
+.field-row {
+  display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center;
+  margin-bottom: 1rem;
+}
+
 /* ── Layout ─────────────────────────────────────────────── */
 main { max-width: 880px; margin: 0 auto; padding: 1.5rem; }
 section { margin-bottom: 2.5rem; }

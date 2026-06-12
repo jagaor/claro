@@ -5,30 +5,19 @@ For every candidate program:
 2. evaluate each criterion against the profile with three-valued logic
    (met / not met / unknown) using the deterministic engine,
 3. attach the section citation that justifies each criterion,
-4. write a plain-language and an easy-read narrative for the verdict
-   (LLM-polished in live mode, template-generated offline — the verdict
-   itself never changes, only the prose).
+4. write a plain-language and an easy-read narrative for the verdict in
+   the user's language (LLM-polished in live mode, template-generated
+   offline — the verdict itself never changes, only the prose).
 """
 
 from typing import Dict, List
 
+from ..i18n import t, tmap
 from ..knowledge.corpus import Program
 from ..models import CaseProfile, ProgramVerdict, RetrievedProgram
 from ..providers.base import ChatProvider
 from ..rules import evaluate_tree, missing_facts, verdict_status
 from ..telemetry import Tracer
-
-_STATUS_SENTENCE = {
-    "likely_eligible": "Based on what you told us, you likely qualify for {name}.",
-    "not_eligible": "Based on what you told us, you do not appear to qualify for {name}.",
-    "needs_info": "We need a bit more information to know if you qualify for {name}.",
-}
-
-_EASY_READ = {
-    "likely_eligible": "Good news. You can probably get this help: {name}.",
-    "not_eligible": "You probably cannot get this help: {name}.",
-    "needs_info": "We are not sure yet about: {name}. We need more answers from you.",
-}
 
 
 class EligibilityReasoner:
@@ -43,6 +32,7 @@ class EligibilityReasoner:
         profile: CaseProfile,
         candidates: List[RetrievedProgram],
         tracer: Tracer,
+        locale: str = "en",
     ) -> List[ProgramVerdict]:
         verdicts: List[ProgramVerdict] = []
         for candidate in candidates:
@@ -58,6 +48,7 @@ class EligibilityReasoner:
                     program.id,
                     program.sections,
                     program.source,
+                    locale,
                 )
                 status = verdict_status(aggregate)
                 verdict = ProgramVerdict(
@@ -68,8 +59,8 @@ class EligibilityReasoner:
                     criteria=criteria,
                     missing_facts=missing_facts(criteria),
                 )
-                verdict.narrative = self._narrative(verdict)
-                verdict.easy_read = self._easy_read(verdict)
+                verdict.narrative = self._narrative(verdict, locale)
+                verdict.easy_read = self._easy_read(verdict, locale)
                 meta["detail"] = "{}: {} ({} criteria, {} unknown)".format(
                     program.name, status, len(criteria), len(verdict.missing_facts)
                 )
@@ -82,22 +73,23 @@ class EligibilityReasoner:
 
     # ── narrative generation (prose only; never alters the verdict) ──
 
-    def _narrative(self, verdict: ProgramVerdict) -> str:
-        base = _STATUS_SENTENCE[verdict.status].format(name=verdict.program_name)
+    def _narrative(self, verdict: ProgramVerdict, locale: str = "en") -> str:
+        base = tmap(locale, "verdict")[verdict.status].format(name=verdict.program_name)
         details: List[str] = []
         for c in verdict.criteria:
             if c.status == "not_met":
-                details.append("✗ {} — your answer: {}.".format(c.label, c.actual))
+                details.append(t(locale, "crit_failed", label=c.label, actual=c.actual))
             elif c.status == "unknown":
-                details.append("? {} — we still need this.".format(c.label))
+                details.append(t(locale, "crit_unknown", label=c.label))
 
         if self.provider.is_live:
+            language = {"en": "English", "es": "Spanish"}.get(locale, "English")
             polished = self.provider.complete(
                 system=(
                     "Rewrite the following eligibility result as 2-3 short, warm, "
-                    "plain-language sentences (B1 English). You MUST keep the "
+                    "plain-language sentences in {} (CEFR B1). You MUST keep the "
                     "verdict and every factual detail exactly as given. Do not "
-                    "add new claims, numbers, or programs."
+                    "add new claims, numbers, or programs.".format(language)
                 ),
                 user=base + "\n" + "\n".join(details),
                 temperature=0.3,
@@ -108,9 +100,9 @@ class EligibilityReasoner:
 
         return " ".join([base] + details) if details else base
 
-    def _easy_read(self, verdict: ProgramVerdict) -> str:
-        lines = [_EASY_READ[verdict.status].format(name=verdict.program_name)]
+    def _easy_read(self, verdict: ProgramVerdict, locale: str = "en") -> str:
+        lines = [tmap(locale, "easy")[verdict.status].format(name=verdict.program_name)]
         for c in verdict.criteria:
             if c.status == "unknown":
-                lines.append("Tell us: {}.".format(c.label))
+                lines.append(t(locale, "easy_tell_us", label=c.label))
         return " ".join(lines)

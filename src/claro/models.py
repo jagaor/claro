@@ -133,6 +133,8 @@ class TraceEvent(BaseModel):
 
 class AnalyzeRequest(BaseModel):
     narrative: str
+    locale: str = "en"  # language of the conversation (en | es)
+    jurisdiction: str = "alderbrook"  # which corpus applies to the user
 
 
 class AnalyzeResponse(BaseModel):
@@ -143,6 +145,8 @@ class AnalyzeResponse(BaseModel):
     trace: List[TraceEvent]
     requires_confirmation: bool = True
     mode: str = "mock"
+    locale: str = "en"
+    jurisdiction: str = "alderbrook"
 
 
 class PlanRequest(BaseModel):
@@ -157,3 +161,5 @@ class PlanResponse(BaseModel):
     verification: VerificationReport
     trace: List[TraceEvent]
     mode: str = "mock"
+    locale: str = "en"
+    jurisdiction: str = "alderbrook"

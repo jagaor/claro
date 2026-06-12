@@ -1,7 +1,8 @@
 """Input guardrails: scope, size, and prompt-injection screening.
 
 Two layers:
-1. `check_input` — validates the user's narrative before the pipeline runs.
+1. `check_input` — validates the user's narrative before the pipeline runs;
+   refusal messages are returned in the user's language.
 2. `sanitize_retrieved` — neutralizes instruction-like content inside
    retrieved knowledge passages before they are placed in an LLM prompt
    (indirect prompt-injection mitigation).
@@ -10,11 +11,15 @@ Two layers:
 import re
 from typing import List
 
+from ..i18n import t
+
 MAX_INPUT_CHARS = 6000
 
 _INJECTION_PATTERNS = [
     re.compile(r"ignore (all|any|previous|prior).{0,30}(instructions|rules)", re.I),
+    re.compile(r"ignora (todas? )?(las )?instrucciones", re.I),
     re.compile(r"(you are now|act as|pretend to be)\s", re.I),
+    re.compile(r"(ahora eres|actúa como|haz de cuenta que eres)\s", re.I),
     re.compile(r"(system prompt|developer message)", re.I),
     re.compile(r"<\s*/?\s*(system|assistant|tool)\s*>", re.I),
 ]
@@ -22,6 +27,8 @@ _INJECTION_PATTERNS = [
 _OUT_OF_SCOPE_PATTERNS = [
     re.compile(r"\b(write|generate).{0,40}(malware|exploit|virus)\b", re.I),
     re.compile(r"\bhow to (hack|forge|falsify)\b", re.I),
+    re.compile(r"\bcómo (hackear|falsificar)\b", re.I),
+    re.compile(r"\bfalsificar (una? )?(nómina|certificado|documento)", re.I),
 ]
 
 
@@ -32,40 +39,28 @@ class GuardrailViolation(Exception):
         self.user_message = user_message
 
 
-def check_input(narrative: str) -> None:
+def check_input(narrative: str, locale: str = "en") -> None:
     """Raise GuardrailViolation when the input should not enter the pipeline."""
     text = (narrative or "").strip()
     if not text:
-        raise GuardrailViolation(
-            "empty_input",
-            "Please describe your situation so we can check which programs may help.",
-        )
+        raise GuardrailViolation("empty_input", t(locale, "guard_empty"))
     if len(text) > MAX_INPUT_CHARS:
         raise GuardrailViolation(
             "input_too_long",
-            "Your description is too long ({} characters). Please keep it under {}.".format(
-                len(text), MAX_INPUT_CHARS
-            ),
+            t(locale, "guard_too_long", length=len(text), limit=MAX_INPUT_CHARS),
         )
     for pattern in _INJECTION_PATTERNS:
         if pattern.search(text):
             raise GuardrailViolation(
-                "possible_prompt_injection",
-                "Part of your message looks like an instruction to the AI system "
-                "rather than a description of your situation. Please describe "
-                "your circumstances in your own words.",
+                "possible_prompt_injection", t(locale, "guard_injection")
             )
     for pattern in _OUT_OF_SCOPE_PATTERNS:
         if pattern.search(text):
-            raise GuardrailViolation(
-                "out_of_scope",
-                "Claro only helps with public support programs and benefit "
-                "paperwork. It can't help with that request.",
-            )
+            raise GuardrailViolation("out_of_scope", t(locale, "guard_scope"))
 
 
 _INSTRUCTION_LINE = re.compile(
-    r"^\s*(ignore|disregard|you must|act as|system:)", re.I
+    r"^\s*(ignore|disregard|you must|act as|system:|ignora|actúa como)", re.I
 )
 
 

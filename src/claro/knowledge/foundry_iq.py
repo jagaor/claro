@@ -60,7 +60,9 @@ class FoundryIQStore(KnowledgeStore):
             return chunks
         return []
 
-    def retrieve(self, profile: CaseProfile, query: str) -> List[RetrievedProgram]:
+    def retrieve(
+        self, profile: CaseProfile, query: str, jurisdiction: str
+    ) -> List[RetrievedProgram]:
         self.last_error = None
         try:
             response = httpx.post(
@@ -75,21 +77,26 @@ class FoundryIQStore(KnowledgeStore):
                             "role": "user",
                             "content": [{"type": "text", "text": query}],
                         }
-                    ]
+                    ],
+                    # One knowledge base can serve several jurisdictions in
+                    # the demo; production maps each to its own KB.
+                    "filter": "jurisdiction eq '{}'".format(jurisdiction),
                 },
                 timeout=30.0,
             )
             response.raise_for_status()
             chunks = self._parse_chunks(response.json())
-            results = self._merge_with_corpus(chunks)
+            results = self._merge_with_corpus(chunks, jurisdiction)
             if results:
                 return results
             self.last_error = "knowledge base returned no usable chunks"
         except Exception as exc:  # network, auth, schema drift — degrade, don't die
             self.last_error = "{}: {}".format(type(exc).__name__, exc)
-        return self.fallback.retrieve(profile, query)
+        return self.fallback.retrieve(profile, query, jurisdiction)
 
-    def _merge_with_corpus(self, chunks: List[dict]) -> List[RetrievedProgram]:
+    def _merge_with_corpus(
+        self, chunks: List[dict], jurisdiction: str
+    ) -> List[RetrievedProgram]:
         """Attach retrieved passages to corpus programs (which hold the rules)."""
         by_program: Dict[str, List[Citation]] = {}
         scores: Dict[str, float] = {}
@@ -102,6 +109,8 @@ class FoundryIQStore(KnowledgeStore):
             if program_id not in self.corpus:
                 continue
             program = self.corpus[program_id]
+            if program.jurisdiction_id != jurisdiction:
+                continue  # defense in depth besides the server-side filter
             by_program.setdefault(program_id, []).append(
                 Citation(
                     program_id=program_id,

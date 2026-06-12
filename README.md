@@ -123,6 +123,25 @@ disqualifier resolves, flipping the verdict — recomputed, re-verified, re-cite
 The full reasoning trace (every agent step, with real durations) is returned by the
 API and rendered in the UI under *"How the agents reasoned"*.
 
+## 🌍 Multilingual & multi-jurisdiction by design
+
+Benefit rules are country-specific and the people who need them often don't speak
+the official language comfortably — so both concepts are first-class:
+
+- **Jurisdictions**: each country/region is a corpus directory
+  (`data/knowledge/<jurisdiction>/`) — in production, its own Foundry IQ knowledge
+  base. Retrieval and reasoning are **always scoped to the user's jurisdiction**:
+  another country's rules are never mixed in. Two sample jurisdictions ship today —
+  *Alderbrook* (English) and *Valdeluz* (Spanish) — same engine, different rules:
+  the same €1,550 income is eligible for housing support in one and not the other.
+- **Languages**: the UI, every agent-generated narrative, easy-read text, plan step,
+  and guardrail refusal exist in **English and Spanish** (`src/claro/i18n.py`);
+  offline fact extraction understands both languages, and in live mode the Foundry
+  model extracts from any language into the same canonical fact schema.
+- **Adapting to a real country** = drop its corpus (rules + machine-readable rule
+  trees) into a new directory, seed its knowledge base, add a locale catalog if
+  it's a new language. The engine doesn't change.
+
 ## 🛡 Reliability & safety
 
 - **Deterministic verdicts** — eligibility is computed by code, so the same case
@@ -153,6 +172,8 @@ Accessibility is the product, not a feature — the whole point is making opaque
 systems navigable for everyone:
 
 - WCAG 2.2 AA color contrast in every theme; visible focus everywhere
+- **Bilingual end to end** (English/Spanish): UI, agent narratives, easy-read
+  text, plans, and even guardrail refusals — language is an access need too
 - **Easy-read mode**: every verdict and plan step has a parallel easy-read version
 - High-contrast theme, adjustable text size, dyslexia-friendly spacing toggle
 - Full keyboard operability, skip links, `aria-live` status, focus management
@@ -171,8 +192,9 @@ citation_coverage       100.0%      100%      PASS
 guardrail_pass_rate     100.0%      100%      PASS
 ```
 
-Golden cases cover happy paths, boundary incomes, all-unknown profiles, and hostile
-inputs (`python evals/run_evals.py`, also run in CI together with 28 unit and
+Golden cases cover happy paths, boundary incomes, all-unknown profiles, Spanish
+narratives in the Valdeluz jurisdiction, and hostile inputs in both languages
+(`python evals/run_evals.py`, also run in CI together with 34 unit and
 integration tests). The same suite can be pointed at the live Foundry system —
 same cases, same thresholds. See [docs/EVALUATION.md](docs/EVALUATION.md).
 
@@ -186,11 +208,12 @@ src/claro/
   agents/                  intake · knowledge · reasoner · verifier · planner
   knowledge/               Foundry IQ client + same-contract local emulator
   safety/                  PII redaction · guardrails · retrieval sanitizer
+  i18n.py                  locale catalogs for all agent-generated text (en/es)
   telemetry.py             per-step tracing (OpenTelemetry-compatible)
-web/                       accessible UI (vanilla JS, no build step)
-data/knowledge/            sample program corpus (fictional Alderbrook)
-evals/                     golden-case evaluation harness
-tests/                     28 unit + integration tests
+web/                       accessible bilingual UI (vanilla JS, no build step)
+data/knowledge/            per-jurisdiction corpora (Alderbrook EN · Valdeluz ES)
+evals/                     golden-case evaluation harness (incl. Spanish cases)
+tests/                     34 unit + integration tests
 scripts/                   demo CLI · Foundry IQ seeding
 docs/                      setup · architecture · a11y · RAI · demo script
 ```
