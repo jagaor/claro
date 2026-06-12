@@ -52,9 +52,10 @@ You describe your situation in your own words. Five specialized agents then:
 ### The design principle that runs through everything
 
 > **LLMs extract and explain. Code computes.**
-> No eligibility verdict, comparison, or sum is ever delegated to a language model.
-> The model's prose is then audited *against the computed evidence* by a verifier
-> agent before a person ever sees it.
+> No eligibility verdict, comparison, or sum is ever delegated to a language model —
+> not even the legal income ceilings that depend on the IPREM index and household
+> size; those are computed deterministically. The model's prose is then audited
+> *against the computed evidence* by a verifier agent before a person ever sees it.
 
 ## 🚀 Quick start (3 commands, no cloud needed)
 
@@ -105,42 +106,68 @@ Every program document carries a machine-readable rule tree that mirrors its
 human-readable text, citing the section anchors that justify each criterion:
 
 ```yaml
+# Ingreso Mínimo Vital (real, España estatal):
 eligibility:
   all_of:
-    - any_of:                                  # two qualifying routes
-        - { fact: monthly_income_eur, op: lte, value: 1400, cite: "§2.1" }
-        - { fact: employment_status, op: eq, value: unemployed, cite: "§2.2" }
-    - none_of:                                 # a disqualifier
-        - { fact: savings_eur, op: gt, value: 20000, cite: "§2.3" }
+    - any_of:                                  # two ways to be the holder
+        - { fact: age, op: gte, value: 23, cite: "§2.1" }
+        - { fact: children_count, op: gte, value: 1, cite: "§2.1" }
+    - fact: monthly_income_eur                 # ceiling is COMPUTED, not literal:
+      op: lt                                   # 658,81 €/mes × household factor,
+      value_fact: imv_renta_garantizada_eur    # derived in legal.py from IPREM
+      cite: "§2.2"
+    - { fact: residency_years, op: gte, value: 1, cite: "§2.3" }
 ```
 
 The engine evaluates with **three-valued logic**: a fact the user never mentioned is
 `unknown`, not assumed — so an undecided program comes back as *"we need more info"*
-with the exact missing facts and the documents that would prove them. The
-human-confirmation step then closes the loop: confirm "savings: €300" and the
-disqualifier resolves, flipping the verdict — recomputed, re-verified, re-cited.
+with the exact missing facts and the documents that would prove them. `value_fact`
+references a threshold computed deterministically from the household (here, the IMV
+guaranteed income for the user's number of members). The human-confirmation step
+closes the loop: correct a fact and every verdict is recomputed, re-verified,
+re-cited.
 
 The full reasoning trace (every agent step, with real durations) is returned by the
 API and rendered in the UI under *"How the agents reasoned"*.
 
-## 🌍 Multilingual & multi-jurisdiction by design
+## 🌍 Real benefits, by country & region — multilingual by design
 
-Benefit rules are country-specific and the people who need them often don't speak
-the official language comfortably — so both concepts are first-class:
+Benefit rules are location-specific and the people who need them often don't speak
+the official language comfortably — so **country → region** selection and language
+are first-class:
 
-- **Jurisdictions**: each country/region is a corpus directory
-  (`data/knowledge/<jurisdiction>/`) — in production, its own Foundry IQ knowledge
-  base. Retrieval and reasoning are **always scoped to the user's jurisdiction**:
-  another country's rules are never mixed in. Two sample jurisdictions ship today —
-  *Alderbrook* (English) and *Valdeluz* (Spanish) — same engine, different rules:
-  the same €1,550 income is eligible for housing support in one and not the other.
-- **Languages**: the UI, every agent-generated narrative, easy-read text, plan step,
-  and guardrail refusal exist in **English and Spanish** (`src/claro/i18n.py`);
-  offline fact extraction understands both languages, and in live mode the Foundry
-  model extracts from any language into the same canonical fact schema.
-- **Adapting to a real country** = drop its corpus (rules + machine-readable rule
-  trees) into a new directory, seed its knowledge base, add a locale catalog if
-  it's a new language. The engine doesn't change.
+- **Real Spanish benefits.** The flagship jurisdiction is **Spain · Andalusia**,
+  with six real programs transcribed from official 2025 sources, each citing its
+  origin (BOE, IMSERSO, MITECO, Seguridad Social, Junta de Andalucía):
+  Ingreso Mínimo Vital, Bono Social Eléctrico, Bono Social Térmico, Pensión No
+  Contributiva de Invalidez (state) + Renta Mínima de Inserción Social en Andalucía
+  and the Prestación por Cuidados en el Entorno Familiar (regional).
+- **State + regional entitlements stack.** Choosing *Spain · Andalusia* evaluates
+  national **and** Andalusian programs together, exactly as entitlements really
+  accumulate. The UI advertises more regions (Madrid, Cataluña, C. Valenciana) as
+  *coming soon* — each is just another corpus to load.
+- **Computed legal thresholds, never guessed.** Several Spanish benefits have no
+  fixed income ceiling — it's *computed* from the IPREM index and household
+  composition (IMV guaranteed income, electricity-bonus ceiling). Claro computes
+  these deterministically in [`src/claro/legal.py`](src/claro/legal.py) and the rule
+  trees reference them; if the inputs are unknown the threshold is absent and the
+  verdict is honestly "needs more info".
+- **Scoping is safety.** Retrieval and reasoning are always scoped to the user's
+  jurisdiction — another country's rules are never mixed in.
+- **Languages.** The UI, every agent-generated narrative, easy-read text, plan
+  step, and guardrail refusal exist in **English and Spanish**
+  ([`src/claro/i18n.py`](src/claro/i18n.py)); offline fact extraction understands
+  both, and in live mode the Foundry model extracts from any language into the
+  same canonical fact schema. An English demo jurisdiction (*Alderbrook*,
+  fictional) shows the engine is content-agnostic.
+- **Adapting to a new region** = drop its corpus (rules + machine-readable rule
+  trees, citing official sources) into a directory, register the jurisdiction,
+  seed its knowledge base. The engine doesn't change.
+
+> ⚠️ The Spanish figures are real and sourced (2025), reproduced for a hackathon
+> demo. A real deployment must re-verify every threshold against the BOE and have
+> the issuing agency review the rule trees — which is exactly why Claro cites a
+> source on every single criterion.
 
 ## 🛡 Reliability & safety
 
@@ -192,10 +219,10 @@ citation_coverage       100.0%      100%      PASS
 guardrail_pass_rate     100.0%      100%      PASS
 ```
 
-Golden cases cover happy paths, boundary incomes, all-unknown profiles, Spanish
-narratives in the Valdeluz jurisdiction, and hostile inputs in both languages
-(`python evals/run_evals.py`, also run in CI together with 34 unit and
-integration tests). The same suite can be pointed at the live Foundry system —
+Golden cases cover real Spanish cases in Spain·Andalusia (single mother, disability,
+retiree), the English demo jurisdiction, all-unknown profiles, and hostile inputs in
+both languages (`python evals/run_evals.py`, also run in CI together with 38 unit and
+integration tests — including the computed-threshold maths). The same suite can be pointed at the live Foundry system —
 same cases, same thresholds. See [docs/EVALUATION.md](docs/EVALUATION.md).
 
 ## 📁 Repository tour
@@ -208,12 +235,13 @@ src/claro/
   agents/                  intake · knowledge · reasoner · verifier · planner
   knowledge/               Foundry IQ client + same-contract local emulator
   safety/                  PII redaction · guardrails · retrieval sanitizer
+  legal.py                 deterministic computation of legal thresholds (IPREM…)
   i18n.py                  locale catalogs for all agent-generated text (en/es)
   telemetry.py             per-step tracing (OpenTelemetry-compatible)
 web/                       accessible bilingual UI (vanilla JS, no build step)
-data/knowledge/            per-jurisdiction corpora (Alderbrook EN · Valdeluz ES)
-evals/                     golden-case evaluation harness (incl. Spanish cases)
-tests/                     34 unit + integration tests
+data/knowledge/            corpora: es-estatal · es-andalucia (real) · alderbrook (demo)
+evals/                     golden-case evaluation harness (ES real + EN demo)
+tests/                     38 unit + integration tests
 scripts/                   demo CLI · Foundry IQ seeding
 docs/                      setup · architecture · a11y · RAI · demo script
 ```
@@ -226,9 +254,9 @@ docs/                      setup · architecture · a11y · RAI · demo script
 
 | Judging criterion | Where to look |
 |---|---|
-| Accuracy & Relevance | deterministic verdicts, 100% eval scores, Foundry + Foundry IQ integration |
-| Reasoning & Multi-step Thinking | 5-agent decomposition, rule trees, reflection loop, visible trace |
-| Creativity & Originality | "LLMs explain, code computes" inversion; bureaucracy as a reasoning domain |
+| Accuracy & Relevance | real, sourced Spanish benefits (2025); deterministic verdicts; 100% eval scores; Foundry + Foundry IQ |
+| Reasoning & Multi-step Thinking | 5-agent decomposition, rule trees, **computed legal thresholds (IPREM × household)**, reflection loop, visible trace |
+| Creativity & Originality | "LLMs explain, code computes" inversion; benefit non-take-up as a reasoning domain; state+regional stacking |
 | User Experience & Presentation | accessible UI, easy-read mode, citation popovers, printable plan |
 | Reliability & Safety | verifier agent, hallucinated-number detector, PII redaction, guardrails, HITL |
 

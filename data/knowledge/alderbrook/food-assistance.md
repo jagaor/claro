@@ -1,11 +1,15 @@
 ---
 id: food-assistance
 name: Food Assistance Card
-jurisdiction: Alderbrook (fictional sample jurisdiction)
-jurisdiction_id: alderbrook
+country: Alderbrook (demo)
+region: ""
+level: demo
+corpus: alderbrook
 locale: en
 currency: EUR
 category: food
+source_url: ""
+source_date: "fictional demo"
 summary: Monthly prepaid card for groceries for households in economic hardship.
 benefit: "€150 per month on a prepaid card accepted in all major supermarkets"
 apply_url: https://alderbrook.example/food-assistance

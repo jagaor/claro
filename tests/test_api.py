@@ -18,7 +18,11 @@ def test_health():
 def test_analyze_then_plan_flow():
     response = client.post(
         "/api/analyze",
-        json={"narrative": "I rent a flat, earn €900 a month, I'm 28 and have lived here for 3 years."},
+        json={
+            "narrative": "I rent a flat, earn €900 a month, I'm 28 and have lived here for 3 years.",
+            "locale": "en",
+            "jurisdiction": "alderbrook",
+        },
     )
     assert response.status_code == 200
     analysis = response.json()

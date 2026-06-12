@@ -60,11 +60,7 @@ def _eval_leaf(
 ) -> CriterionResult:
     fact = cond["fact"]
     op = cond.get("op", "eq")
-    expected = cond.get("value")
     op_text = tmap(locale, "op_text")
-    label = cond.get("label") or "{} {} {}".format(
-        fact.replace("_", " "), op_text.get(op, op), _format_value(expected, locale)
-    )
 
     citation: Optional[Citation] = None
     anchor = cond.get("cite")
@@ -74,6 +70,29 @@ def _eval_leaf(
             program_id=program_id, section=anchor, quote=text, source=source
         )
 
+    # The comparison value may be a literal ("value") or a derived/computed
+    # threshold that itself comes from another fact ("value_fact" — e.g. an
+    # income ceiling computed from household size and the IPREM index).
+    if "value_fact" in cond:
+        expected = profile.value_of(cond["value_fact"])
+        if expected is None:
+            # Can't compute the threshold yet → genuinely unknown, no guess.
+            label = cond.get("label") or fact.replace("_", " ")
+            return CriterionResult(
+                fact=fact,
+                label=label,
+                status=UNKNOWN,
+                expected="—",
+                actual=t(locale, "not_provided"),
+                citation=citation,
+                explanation=t(locale, "unknown_fact"),
+            )
+    else:
+        expected = cond.get("value")
+
+    label = cond.get("label") or "{} {} {}".format(
+        fact.replace("_", " "), op_text.get(op, op), _format_value(expected, locale)
+    )
     actual = profile.value_of(fact)
     expected_text = "{} {}".format(op_text.get(op, op), _format_value(expected, locale))
 

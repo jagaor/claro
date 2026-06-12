@@ -1,11 +1,15 @@
 ---
 id: energy-bill-relief
 name: Energy Bill Relief Credit
-jurisdiction: Alderbrook (fictional sample jurisdiction)
-jurisdiction_id: alderbrook
+country: Alderbrook (demo)
+region: ""
+level: demo
+corpus: alderbrook
 locale: en
 currency: EUR
 category: energy
+source_url: ""
+source_date: "fictional demo"
 summary: Quarterly credit on electricity and heating bills for vulnerable households.
 benefit: "€120 credit per quarter applied directly to energy bills"
 apply_url: https://alderbrook.example/energy-relief

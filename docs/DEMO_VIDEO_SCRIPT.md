@@ -25,28 +25,35 @@ gracefully by design).
 
 ### 0:35–1:20 · Intake + the human gate
 
-*Click "Ana — single mother, lost her job", then "Check what I can get".*
+*Default language is Spanish, jurisdiction "España · Andalucía". Click the
+"Ana — madre soltera, en paro (Andalucía)" sample, then "Comprobar qué me
+corresponde".*
 
-> "Ana describes her situation in her own words. Watch what happens first:
-> guardrails screen the input, and PII is redacted before anything is
-> processed. The Intake agent extracts structured facts — and look: every
-> fact shows the exact words it came from. Claro now pauses. This is a
-> human-in-the-loop gate: no plan exists until Ana confirms what the system
-> understood."
+> "Ana describes her situation in her own words, in Spanish. Watch what
+> happens first: guardrails screen the input, and personal data is redacted
+> before anything is processed. The Intake agent extracts structured facts —
+> and look, every fact shows the exact words it came from. Then something the
+> model never touches: Claro *computes* the legal thresholds — the IMV
+> guaranteed income for a three-person household — from the IPREM index, in
+> code. Now it pauses: a human-in-the-loop gate. No plan exists until Ana
+> confirms what the system understood."
 
 ### 1:20–2:30 · The reasoning (the core of the video)
 
-*Scroll the verdict cards slowly; expand one citation popover.*
+*Scroll the verdict cards slowly; expand one citation popover on the IMV.*
 
-> "Here's the multi-step reasoning. For each of the six programs, a
-> deterministic rule engine — real code, not a language model — evaluates
-> every criterion: met, not met, or unknown. The LLM explains; the code
-> computes. No hallucinated arithmetic, ever.
+> "Here's the multi-step reasoning, over six real Spanish benefits — state
+> and Andalusian, stacked together. A deterministic rule engine — real code,
+> not a language model — evaluates every criterion: met, not met, or unknown.
+> The Ingreso Mínimo Vital: her income is below the guaranteed income Claro
+> computed for her household, so — likely eligible. The LLM explains; the
+> code computes. No hallucinated arithmetic, ever.
 > Every single criterion carries a citation — click it and you see the exact
-> section of the program text that justifies it.
-> Notice the three-valued logic: the Energy credit says 'we need more info',
-> because Ana never mentioned her savings, and there's a savings disqualifier.
-> Claro doesn't guess — it tells you exactly what's missing and which document
+> article of the official text, with its source: BOE, Seguridad Social, Junta
+> de Andalucía.
+> And the three-valued logic: the disability pension needs her degree of
+> disability, the dependency-carer benefit needs to know if she's a carer —
+> Claro doesn't guess, it tells her exactly what's missing and which document
 > proves it."
 
 ### 2:30–3:10 · The verifier
@@ -56,37 +63,42 @@ gracefully by design).
 > "Before anything reaches Ana, a Verifier agent audits the other agents:
 > every claim must be grounded in a retrieved source, verdict logic must be
 > internally consistent — and any number appearing in the prose that doesn't
-> exist in the evidence is flagged as a hallucination and regenerated. 32
-> checks on this case. And here's the full reasoning trace: every agent step,
-> in order, with real durations — including, if retrieval ever fails, the
-> recorded fallback. Reliability is observable, not promised."
+> exist in the evidence is flagged as a hallucination and regenerated. Dozens
+> of checks on this case. And here's the full reasoning trace: every agent
+> step — including the threshold computation — in order, with real durations,
+> and any degraded fallback recorded. Reliability is observable, not promised."
 
-### 3:10–4:00 · Confirmation flips a verdict + the plan
+### 3:10–4:00 · Confirmation and the plan
 
-*Set savings to 300, disability to "no", carer to "no" → confirm.*
+*Confirm the facts (optionally answer the carer question) → "crear mi plan".*
 
-> "Ana confirms her facts and adds one: €300 in savings. Watch the Energy
-> credit flip to 'likely eligible' — recomputed, re-verified, re-cited.
-> And now her plan: what to apply for, in what order, which documents — 
-> deduplicated across programs — and which deadlines. She can print it and
-> walk into an office with it."
+> "Ana confirms what Claro understood — and could correct anything wrong; if
+> she answers that she cares for a dependent relative, the Andalusian carer
+> benefit recomputes and lights up. And now her plan, in plain Spanish: what
+> to apply for, in what order, which documents — deduplicated across the IMV,
+> the bono social and the regional aid — and which deadlines. She can print it
+> and walk into an office with it."
 
-### 4:00–4:40 · Accessibility, languages & Foundry IQ
+### 4:00–4:40 · Real benefits, accessibility & Foundry IQ
 
-*Toggle easy-read mode, then switch the language selector to Español — the
-samples, UI and (after one click on the Ana sample + analyze) the verdicts
-all come back in Spanish, against the Valdeluz jurisdiction.*
+*Point at the jurisdiction selector "España · Andalucía" and the "coming
+soon" regions; toggle easy-read mode, then high contrast.*
 
-> "Accessibility is the product. Easy-read mode — generated by the agents as
-> a first-class output, not a client-side trick. High contrast, dyslexia-
-> friendly spacing, full keyboard support, screen-reader tested.
-> And language is an access need too: Claro is bilingual end to end — and
-> benefit rules are country-specific, so each jurisdiction is its own corpus,
-> its own Foundry IQ knowledge base. Same engine, different country, different
-> rules — never mixed.
+> "And this is real. The default jurisdiction is Spain · Andalusia, with six
+> real benefits — the Ingreso Mínimo Vital, the bono social, the non-
+> contributive disability pension, the Andalusian minimum income — each
+> citing its official 2025 source, BOE included. National and regional aid
+> stack, exactly as entitlements really do, and other regions are one corpus
+> away. Notice the income ceiling for the IMV: it's not a fixed number, it's
+> computed from the IPREM index and the size of this household — by code, not
+> by the model.
+> Accessibility is the product: easy-read mode generated by the agents, high
+> contrast, dyslexia spacing, full keyboard, screen-reader tested — and fully
+> bilingual, because language is an access need too.
 > Under the hood, retrieval runs on Foundry IQ — every program section a
-> citable chunk. The same contract has a local emulator, so the whole system —
-> including the eval suite in CI — runs deterministically offline."
+> citable chunk, one knowledge base per jurisdiction. A local emulator
+> implements the same contract, so the whole system — eval suite included —
+> runs deterministically offline."
 
 ### 4:40–5:00 · Close
 

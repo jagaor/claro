@@ -14,7 +14,7 @@ const I18N = {
     easyread: "Easy-read mode",
     title: "Tell us your situation. We'll find the help you're entitled to.",
     intro: "Describe your circumstances in your own words. Five AI agents will read the published program rules, check every requirement step by step, verify their own reasoning, and build your personal action plan — with a citation for every single claim.",
-    aiNotice: "🤖 You are interacting with an AI system. It gives guidance, not decisions — and it will always ask you to confirm what it understood before planning. Demo uses fictional sample jurisdictions.",
+    aiNotice: "🤖 You are interacting with an AI system. It gives guidance, not decisions — and it will always ask you to confirm what it understood before planning. Spain/Andalusia data is based on official 2025 sources (cited on each result); always verify with the administration. 'Alderbrook' is an English-language demo jurisdiction.",
     yourSituation: "Your situation",
     whereLive: "Where do you live?",
     tryExample: "Try an example:",
@@ -81,7 +81,7 @@ const I18N = {
     easyread: "Modo lectura fácil",
     title: "Cuéntanos tu situación. Encontraremos las ayudas que te corresponden.",
     intro: "Describe tus circunstancias con tus propias palabras. Cinco agentes de IA leerán las normas publicadas de los programas, comprobarán cada requisito paso a paso, verificarán su propio razonamiento y construirán tu plan de acción personal — con una cita para cada afirmación.",
-    aiNotice: "🤖 Estás interactuando con un sistema de IA. Ofrece orientación, no decisiones — y siempre te pedirá confirmar lo que ha entendido antes de planificar. La demo usa jurisdicciones ficticias de muestra.",
+    aiNotice: "🤖 Estás interactuando con un sistema de IA. Ofrece orientación, no decisiones — y siempre te pedirá confirmar lo que ha entendido antes de planificar. Los datos de España/Andalucía se basan en fuentes oficiales de 2025 (citadas en cada resultado); verifica siempre con la administración. 'Alderbrook' es una jurisdicción de demostración en inglés.",
     yourSituation: "Tu situación",
     whereLive: "¿Dónde vives?",
     tryExample: "Prueba un ejemplo:",
@@ -143,21 +143,21 @@ const I18N = {
 
 // ── Sample personas per language (samples switch jurisdiction too) ───
 const SAMPLES = {
-  en: [
-    { label: "Ana — single mother, lost her job", jurisdiction: "alderbrook",
-      text: "I'm a single mother with two kids. I lost my job last month. We rent a small flat and my income is about €950 a month now. I am 34 and have lived here for 10 years." },
-    { label: "Luis — works part-time with a disability", jurisdiction: "alderbrook",
-      text: "I'm 41 and I have a disability degree of 45%. I work part-time and earn around €1,100 per month. I rent a room and have lived here for 6 years." },
-    { label: "María — cares for her mother", jurisdiction: "alderbrook",
-      text: "I care for my mother who needs help all day, so I can't work full time. My husband works and we have one child. Our household income is €1,700 a month and we have lived here for 20 years." },
-  ],
   es: [
-    { label: "Ana — madre soltera, perdió su trabajo", jurisdiction: "valdeluz",
-      text: "Soy madre soltera con dos hijos. Perdí mi trabajo el mes pasado. Vivimos de alquiler y mis ingresos son de unos 950 € al mes. Tengo 34 años y llevo 10 años viviendo aquí." },
-    { label: "Luis — trabaja a tiempo parcial, con discapacidad", jurisdiction: "valdeluz",
-      text: "Tengo 41 años y una discapacidad del 45%. Trabajo a tiempo parcial con ingresos de 1.100 € al mes. Vivo de alquiler y llevo 6 años aquí." },
-    { label: "María — cuida de su madre", jurisdiction: "valdeluz",
-      text: "Cuido de mi madre, que necesita ayuda todo el día, así que no puedo trabajar a jornada completa. Mi marido trabaja y tenemos una hija. Ingresos de 1.700 € al mes y llevamos 20 años viviendo aquí." },
+    { label: "Ana — madre soltera, en paro (Andalucía)", jurisdiction: "es-andalucia",
+      text: "Soy madre soltera con dos hijos, en paro, vivo de alquiler, ingresos de unos 950 € al mes, tengo 34 años y llevo 10 años viviendo aquí." },
+    { label: "Manuel — con discapacidad reconocida (Andalucía)", jurisdiction: "es-andalucia",
+      text: "Tengo 52 años y una discapacidad reconocida del 70%. Vivo solo, no trabajo y mis ingresos son de unos 400 € al mes. Llevo viviendo aquí más de 20 años." },
+    { label: "Lucía — cuida de su madre dependiente (Andalucía)", jurisdiction: "es-andalucia",
+      text: "Cuido de mi madre, que es dependiente, así que no puedo trabajar a jornada completa. Mi marido trabaja y tenemos una hija. Ingresos de unos 1.700 € al mes y llevamos 20 años aquí." },
+  ],
+  en: [
+    { label: "Ana — single mother, lost her job (demo)", jurisdiction: "alderbrook",
+      text: "I'm a single mother with two kids. I lost my job last month. We rent a small flat and my income is about €950 a month now. I am 34 and have lived here for 10 years." },
+    { label: "Luis — works part-time with a disability (demo)", jurisdiction: "alderbrook",
+      text: "I'm 41 and I have a disability degree of 45%. I work part-time and earn around €1,100 per month. I rent a room and have lived here for 6 years." },
+    { label: "María — cares for her mother (demo)", jurisdiction: "alderbrook",
+      text: "I care for my mother who needs help all day, so I can't work full time. My husband works and we have one child. Our household income is €1,700 a month and we have lived here for 20 years." },
   ],
 };
 
@@ -176,7 +176,7 @@ const FACT_FIELDS = [
 ];
 
 const $ = (id) => document.getElementById(id);
-let locale = "en";
+let locale = "es";
 let caseId = null;
 let lastAnalysis = null;
 let easyRead = false;
@@ -199,7 +199,7 @@ $("lang-select").addEventListener("change", (event) => {
   locale = event.target.value;
   applyI18n();
   // Pair the default jurisdiction with the language (user can override).
-  const preferred = locale === "es" ? "valdeluz" : "alderbrook";
+  const preferred = locale === "es" ? "es-andalucia" : "alderbrook";
   const select = $("jurisdiction-select");
   if ([...select.options].some((o) => o.value === preferred)) select.value = preferred;
 });
@@ -237,6 +237,15 @@ async function loadMeta() {
       option.textContent = jurisdiction.label;
       select.appendChild(option);
     });
+    // Advertise scalability: other regions, shown but not yet selectable.
+    (meta.coming_soon || []).forEach((label) => {
+      const option = document.createElement("option");
+      option.disabled = true;
+      option.textContent = label + " · " + (locale === "es" ? "próximamente" : "coming soon");
+      select.appendChild(option);
+    });
+    const preferred = locale === "es" ? "es-andalucia" : "alderbrook";
+    if ([...select.options].some((o) => o.value === preferred)) select.value = preferred;
   } catch (e) { /* offline page preview: selector stays empty */ }
 }
 
@@ -542,5 +551,6 @@ function hide(id) { $(id).classList.add("hidden"); }
 
 ["confirm-heading", "plan-heading"].forEach((id) => $(id).setAttribute("tabindex", "-1"));
 
+$("lang-select").value = locale;  // default to Spanish
 applyI18n();
 loadMeta();

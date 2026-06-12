@@ -67,15 +67,22 @@ scaling, dyslexia-friendly spacing, full keyboard operability, screen-reader
 tested, printable plan. Accessibility is the product: the system exists to
 make an opaque system navigable for everyone.
 
-**Multilingual & multi-jurisdiction.** Language is an access need and benefit
-rules are country-specific, so both are first-class: the entire experience —
-UI, agent narratives, easy-read text, plans, guardrail refusals — is generated
-in the user's language (English/Spanish today), and each jurisdiction is its
-own rules corpus mapped to its own Foundry IQ knowledge base, so reasoning is
-always scoped to where the user lives (two sample jurisdictions demonstrate
-the same case producing different verdicts under different countries' rules).
-Adapting to a new country means dropping in its corpus — the engine doesn't
-change.
+**Real benefits, multilingual & by region.** The flagship jurisdiction is
+**Spain · Andalusia** with six *real* programs from official 2025 sources —
+Ingreso Mínimo Vital, Bono Social Eléctrico, Bono Social Térmico, Pensión No
+Contributiva de Invalidez (state) + Renta Mínima de Inserción Social and the
+dependency carer benefit (Andalusia) — each criterion citing its source (BOE,
+IMSERSO, MITECO, Seguridad Social, Junta de Andalucía). National and regional
+aid **stack** as entitlements really do; other regions are advertised as
+"coming soon" (one corpus away). Several ceilings (IMV, bono social) are not
+fixed numbers but **computed deterministically** from the IPREM index and
+household composition — by code, never the model. Language is an access need
+too: the whole experience (UI, narratives, easy-read, plans, refusals) is
+generated in the user's language (Spanish/English), and an English demo
+jurisdiction shows the engine is content-agnostic. Each corpus maps to its own
+Foundry IQ knowledge base, so reasoning is always scoped to where the user
+lives. (Spanish figures are real, sourced and reproduced for the demo;
+production must re-verify against the BOE — which is why every claim is cited.)
 
 **Hack for Good.** Benefit non-take-up is a massive, measurable community
 problem; Claro is the screening-and-paperwork companion that NGOs, social

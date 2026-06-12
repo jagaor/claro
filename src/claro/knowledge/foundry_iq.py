@@ -61,10 +61,11 @@ class FoundryIQStore(KnowledgeStore):
         return []
 
     def retrieve(
-        self, profile: CaseProfile, query: str, jurisdiction: str
+        self, profile: CaseProfile, query: str, includes: List[str]
     ) -> List[RetrievedProgram]:
         self.last_error = None
         try:
+            corpus_filter = " or ".join("corpus eq '{}'".format(c) for c in includes)
             response = httpx.post(
                 self._endpoint(),
                 headers={
@@ -78,24 +79,25 @@ class FoundryIQStore(KnowledgeStore):
                             "content": [{"type": "text", "text": query}],
                         }
                     ],
-                    # One knowledge base can serve several jurisdictions in
-                    # the demo; production maps each to its own KB.
-                    "filter": "jurisdiction eq '{}'".format(jurisdiction),
+                    # One knowledge base can serve several corpora in the
+                    # demo; production maps each to its own KB. Scope to the
+                    # corpora that apply to the user's jurisdiction.
+                    "filter": corpus_filter,
                 },
                 timeout=30.0,
             )
             response.raise_for_status()
             chunks = self._parse_chunks(response.json())
-            results = self._merge_with_corpus(chunks, jurisdiction)
+            results = self._merge_with_corpus(chunks, includes)
             if results:
                 return results
             self.last_error = "knowledge base returned no usable chunks"
         except Exception as exc:  # network, auth, schema drift — degrade, don't die
             self.last_error = "{}: {}".format(type(exc).__name__, exc)
-        return self.fallback.retrieve(profile, query, jurisdiction)
+        return self.fallback.retrieve(profile, query, includes)
 
     def _merge_with_corpus(
-        self, chunks: List[dict], jurisdiction: str
+        self, chunks: List[dict], includes: List[str]
     ) -> List[RetrievedProgram]:
         """Attach retrieved passages to corpus programs (which hold the rules)."""
         by_program: Dict[str, List[Citation]] = {}
@@ -109,7 +111,7 @@ class FoundryIQStore(KnowledgeStore):
             if program_id not in self.corpus:
                 continue
             program = self.corpus[program_id]
-            if program.jurisdiction_id != jurisdiction:
+            if program.corpus_id not in includes:
                 continue  # defense in depth besides the server-side filter
             by_program.setdefault(program_id, []).append(
                 Citation(

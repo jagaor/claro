@@ -50,11 +50,11 @@ class KnowledgeAgent:
         return " ".join(parts)
 
     def run(
-        self, profile: CaseProfile, tracer: Tracer, jurisdiction: str = "alderbrook"
+        self, profile: CaseProfile, tracer: Tracer, includes: List[str]
     ) -> List[RetrievedProgram]:
         with tracer.span(self.name, "retrieve_programs") as meta:
             query = self.build_query(profile)
-            results = self.store.retrieve(profile, query, jurisdiction)
+            results = self.store.retrieve(profile, query, includes)
 
             for program in results:  # neutralize instruction-like content
                 quotes = sanitize_retrieved([c.quote for c in program.passages])
@@ -65,10 +65,10 @@ class KnowledgeAgent:
             last_error = getattr(self.store, "last_error", None)
             if last_error:
                 backend += " → local fallback ({})".format(last_error[:80])
-            meta["detail"] = "Retrieved {} candidate programs via {} (jurisdiction: {})".format(
-                len(results), backend, jurisdiction
+            meta["detail"] = "Retrieved {} candidate programs via {} (corpora: {})".format(
+                len(results), backend, ", ".join(includes)
             )
             meta["query"] = query
             meta["backend"] = backend
-            meta["jurisdiction"] = jurisdiction
+            meta["corpora"] = includes
             return results

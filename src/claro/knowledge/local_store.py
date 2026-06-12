@@ -57,13 +57,13 @@ class LocalKnowledgeStore(KnowledgeStore):
         return boost
 
     def retrieve(
-        self, profile: CaseProfile, query: str, jurisdiction: str
+        self, profile: CaseProfile, query: str, includes: List[str]
     ) -> List[RetrievedProgram]:
         query_terms = set(_tokens(query))
         results: List[RetrievedProgram] = []
 
         for program in self.corpus.values():
-            if program.jurisdiction_id != jurisdiction:
+            if program.corpus_id not in includes:
                 continue
             doc_tokens = _tokens(program.name + " " + program.summary + " " + program.body)
             tf = sum(1 for t in doc_tokens if t in query_terms)

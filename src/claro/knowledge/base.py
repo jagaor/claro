@@ -14,9 +14,11 @@ class KnowledgeStore(ABC):
     - LocalKnowledgeStore: offline emulator over the same corpus so the
       whole system runs and is testable without cloud credentials.
 
-    Retrieval is always scoped to one jurisdiction: benefit rules are
-    country/region-specific, so cross-jurisdiction hits would be noise at
-    best and dangerous advice at worst. In production each jurisdiction
+    Retrieval is always scoped to the user's location: benefit rules are
+    country/region-specific, so cross-country hits would be noise at best
+    and dangerous advice at worst. `includes` is the set of corpora that
+    apply to the chosen jurisdiction — typically the country's state-level
+    corpus plus the user's region (they stack). In production each corpus
     maps to its own Foundry IQ knowledge base.
     """
 
@@ -24,6 +26,6 @@ class KnowledgeStore(ABC):
 
     @abstractmethod
     def retrieve(
-        self, profile: CaseProfile, query: str, jurisdiction: str
+        self, profile: CaseProfile, query: str, includes: List[str]
     ) -> List[RetrievedProgram]:
         """Return candidate programs ranked by relevance, with citations."""

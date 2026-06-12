@@ -42,9 +42,12 @@ def health() -> dict:
 @app.get("/api/meta")
 def meta() -> dict:
     """Languages and jurisdictions the UI can offer."""
+    from claro.knowledge.corpus import COMING_SOON
+
     return {
         "locales": ["en", "es"],
         "jurisdictions": orchestrator.jurisdictions(),
+        "coming_soon": COMING_SOON,
     }
 
 

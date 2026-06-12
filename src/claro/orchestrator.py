@@ -1,8 +1,8 @@
 """Pipeline orchestrator — the workflow that coordinates the five agents.
 
-    guardrails → redaction → Intake → Knowledge (Foundry IQ) →
-    Reasoner → Verifier (reflection loop) → ⏸ human confirmation →
-    re-Reasoner on corrected facts → Verifier → Planner
+    guardrails → redaction → Intake → derive thresholds → Knowledge
+    (Foundry IQ) → Reasoner → Verifier (reflection loop) →
+    ⏸ human confirmation → re-derive → re-Reasoner → Verifier → Planner
 
 The pause is deliberate: Claro never produces an action plan from facts
 the person has not confirmed. Phase 1 (`analyze`) returns the extracted
@@ -11,13 +11,14 @@ reasoning trace. Phase 2 (`plan`) applies the user's corrections,
 re-evaluates everything, re-verifies, and only then builds the plan.
 
 Every case carries its locale (conversation language) and jurisdiction
-(which corpus of rules applies). Benefit rules are country-specific, so
-jurisdiction scopes retrieval and reasoning; locale scopes every string a
+(country + region). Benefit rules are location-specific, so the chosen
+jurisdiction resolves to the set of corpora that apply (state + region,
+stacked) and scopes retrieval and reasoning; locale scopes every string a
 person will read.
 """
 
 import uuid
-from typing import Any, Dict, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 from .agents import (
     EligibilityReasoner,
@@ -29,7 +30,8 @@ from .agents import (
 from .config import settings
 from .i18n import normalize_locale, t
 from .knowledge import load_corpus, make_knowledge_store
-from .knowledge.corpus import jurisdictions
+from .knowledge.corpus import resolve_jurisdiction, selectable_jurisdictions
+from .legal import derive_facts
 from .models import (
     AnalyzeResponse,
     CaseProfile,
@@ -54,34 +56,35 @@ class Orchestrator:
         self.planner = PlannerAgent(self.provider, self.corpus)
 
         # In-memory case state (demo scope): profile + locale + jurisdiction.
-        self._cases: Dict[str, Tuple[CaseProfile, str, str]] = {}
+        self._cases: Dict[str, Tuple[CaseProfile, str, Dict[str, Any]]] = {}
 
     @property
     def mode(self) -> str:
         return "foundry" if settings.live else "mock"
 
     def jurisdictions(self):
-        return jurisdictions(self.corpus)
+        return selectable_jurisdictions()
 
-    def _check_jurisdiction(self, jurisdiction: str) -> str:
-        known = {j["id"] for j in self.jurisdictions()}
-        if jurisdiction not in known:
-            raise KeyError("Unknown jurisdiction: {}".format(jurisdiction))
+    def _resolve(self, jurisdiction_id: str) -> Dict[str, Any]:
+        jurisdiction = resolve_jurisdiction(jurisdiction_id)
+        if jurisdiction is None:
+            raise KeyError("Unknown jurisdiction: {}".format(jurisdiction_id))
         return jurisdiction
 
     # ── Phase 1: analyze (ends at the human-confirmation gate) ───────
 
     def analyze(
-        self, narrative: str, locale: str = "en", jurisdiction: str = "alderbrook"
+        self, narrative: str, locale: str = "es", jurisdiction: str = "es-andalucia"
     ) -> AnalyzeResponse:
-        locale = normalize_locale(locale)
-        jurisdiction = self._check_jurisdiction(jurisdiction)
+        jur = self._resolve(jurisdiction)
+        locale = normalize_locale(locale or jur["locale"])
+        includes: List[str] = jur["includes"]
         tracer = Tracer()
 
         with tracer.span("guardrails", "validate_input") as meta:
             check_input(narrative, locale)
             meta["detail"] = "Input accepted ({} chars, locale={}, jurisdiction={})".format(
-                len(narrative.strip()), locale, jurisdiction
+                len(narrative.strip()), locale, jur["label"]
             )
 
         with tracer.span("safety", "redact_pii") as meta:
@@ -91,13 +94,14 @@ class Orchestrator:
             )
 
         profile = self.intake.run(redacted, redaction_count, tracer)
-        candidates = self.knowledge.run(profile, tracer, jurisdiction)
+        self._derive(profile, tracer)
+        candidates = self.knowledge.run(profile, tracer, includes)
         verdicts = self.reasoner.run(profile, candidates, tracer, locale)
         verification = self.verifier.run(profile, verdicts, tracer)
 
         with tracer.span("orchestrator", "human_gate") as meta:
             case_id = uuid.uuid4().hex[:12]
-            self._cases[case_id] = (profile, locale, jurisdiction)
+            self._cases[case_id] = (profile, locale, jur)
             meta["detail"] = (
                 "Paused for human confirmation — no plan is produced until "
                 "the person confirms or corrects the extracted facts"
@@ -112,7 +116,7 @@ class Orchestrator:
             requires_confirmation=True,
             mode=self.mode,
             locale=locale,
-            jurisdiction=jurisdiction,
+            jurisdiction=jur["id"],
         )
 
     # ── Phase 2: plan (after human confirmation/corrections) ─────────
@@ -121,7 +125,7 @@ class Orchestrator:
         case = self._cases.get(case_id)
         if case is None:
             raise KeyError("Unknown case id: {}".format(case_id))
-        profile, locale, jurisdiction = case
+        profile, locale, jur = case
 
         tracer = Tracer()
 
@@ -137,7 +141,8 @@ class Orchestrator:
                 len(corrections)
             )
 
-        candidates = self.knowledge.run(profile, tracer, jurisdiction)
+        self._derive(profile, tracer)  # recompute thresholds from confirmed facts
+        candidates = self.knowledge.run(profile, tracer, jur["includes"])
         verdicts = self.reasoner.run(profile, candidates, tracer, locale)
         verification = self.verifier.run(profile, verdicts, tracer)
         plan = self.planner.run(verdicts, tracer, locale)
@@ -150,5 +155,21 @@ class Orchestrator:
             trace=tracer.events,
             mode=self.mode,
             locale=locale,
-            jurisdiction=jurisdiction,
+            jurisdiction=jur["id"],
         )
+
+    # ── shared step ──────────────────────────────────────────────────
+
+    def _derive(self, profile: CaseProfile, tracer: Tracer) -> None:
+        """Compute household-dependent legal thresholds (deterministic)."""
+        with tracer.span("legal", "derive_thresholds") as meta:
+            derived = derive_facts(profile)
+            if derived:
+                meta["detail"] = "Computed {} legal threshold(s) from household data: {}".format(
+                    len(derived), ", ".join(sorted(derived))
+                )
+            else:
+                meta["detail"] = (
+                    "No thresholds computed yet (household size unknown) — "
+                    "income-ceiling criteria will read as 'needs more info'"
+                )

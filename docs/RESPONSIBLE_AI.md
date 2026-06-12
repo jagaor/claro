@@ -70,9 +70,11 @@ rather than a rubber stamp.
 
 ## 7. Honest limits
 
-- The demo corpora are **fictional** (Alderbrook, Valdeluz). Real deployment
-  requires the issuing agency's authoritative corpus in Foundry IQ,
-  owner-reviewed rule trees, and legal review of the disclaimer language.
+- The Spanish corpus (Spain · Andalusia) uses **real, sourced 2025 figures**,
+  reproduced for a demo; a real deployment must re-verify every threshold
+  against the BOE and have the issuing agency review the rule trees. Every
+  criterion already cites its source precisely so this review is tractable.
+  *Alderbrook* is an explicitly fictional English demo jurisdiction.
 - Offline heuristic extraction covers English and Spanish; live mode inherits
   the model's broader multilingual ability, but each new language should get
   its own locale catalog and golden eval cases before being offered.

@@ -222,9 +222,12 @@ class HeuristicExtractor:
             if m:
                 put("housing_status", "owner", m)
 
-        # Discapacidad: grado + estado
-        m = re.search(r"discapacidad\s+del?\s+(\d{1,3})\s?%", lower) or re.search(
-            r"grado\s+de\s+discapacidad\s+del?\s+(\d{1,3})", lower
+        # Discapacidad: grado + estado ("discapacidad (reconocida) del 70%",
+        # "grado de discapacidad del 70", "70% de discapacidad")
+        m = (
+            re.search(r"discapacidad\s+(?:reconocida\s+)?del?\s+(\d{1,3})\s?%", lower)
+            or re.search(r"grado\s+de\s+discapacidad\s+(?:reconocid[ao]\s+)?del?\s+(\d{1,3})", lower)
+            or re.search(r"(\d{1,3})\s?%\s+de\s+discapacidad", lower)
         )
         if m:
             put("disability_degree_pct", int(m.group(1)), m)
@@ -262,6 +265,8 @@ class HeuristicExtractor:
         m = re.search(r"\bsomos\s+(\d+|dos|tres|cuatro|cinco|seis)\s+en\s+(?:casa|el\s+hogar)\b", lower)
         if m:
             put("household_size", _count(m.group(1)), m)
+        elif re.search(r"\bvivo\s+sol[oa]\b", lower):
+            put("household_size", 1, re.search(r"\bvivo\s+sol[oa]\b", lower))
         elif "household_size" not in facts:
             partner = re.search(r"\bmi\s+(?:marido|mujer|pareja|esposo|esposa)\b", lower)
             single = re.search(r"\b(?:madre|padre)\s+solter[oa]\b|\bsol[oa]\s+con\b", lower)

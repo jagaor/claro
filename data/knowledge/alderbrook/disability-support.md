@@ -1,11 +1,15 @@
 ---
 id: disability-support
 name: Disability Support Allowance
-jurisdiction: Alderbrook (fictional sample jurisdiction)
-jurisdiction_id: alderbrook
+country: Alderbrook (demo)
+region: ""
+level: demo
+corpus: alderbrook
 locale: en
 currency: EUR
 category: disability
+source_url: ""
+source_date: "fictional demo"
 summary: Monthly allowance for people with a recognized disability and modest income.
 benefit: "€380 per month, compatible with part-time employment"
 apply_url: https://alderbrook.example/disability-support

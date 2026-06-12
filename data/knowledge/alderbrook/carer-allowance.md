@@ -1,11 +1,15 @@
 ---
 id: carer-allowance
 name: Carer's Allowance
-jurisdiction: Alderbrook (fictional sample jurisdiction)
-jurisdiction_id: alderbrook
+country: Alderbrook (demo)
+region: ""
+level: demo
+corpus: alderbrook
 locale: en
 currency: EUR
 category: carer
+source_url: ""
+source_date: "fictional demo"
 summary: Monthly allowance for people who care for a dependent relative at home.
 benefit: "€210 per month plus pension credits for the caring period"
 apply_url: https://alderbrook.example/carer-allowance
