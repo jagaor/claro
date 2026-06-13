@@ -180,8 +180,13 @@ let locale = "es";
 let caseId = null;
 let lastAnalysis = null;
 let easyRead = false;
+let META = { jurisdictions: [], coming_soon: [] };
 
 const tr = (key) => I18N[locale][key];
+const localeOf = (jurisdictionId) => {
+  const j = META.jurisdictions.find((x) => x.id === jurisdictionId);
+  return j ? j.locale : "es";
+};
 
 // ── Language & static text ───────────────────────────────────────────
 function applyI18n() {
@@ -195,14 +200,57 @@ function applyI18n() {
   renderSamples();
 }
 
+// Language and jurisdiction are kept consistent: the interface language
+// follows the jurisdiction (each corpus is in its administration's language),
+// so the user never sees the UI in one language and the rules in another.
 $("lang-select").addEventListener("change", (event) => {
   locale = event.target.value;
   applyI18n();
-  // Pair the default jurisdiction with the language (user can override).
-  const preferred = locale === "es" ? "es-andalucia" : "alderbrook";
-  const select = $("jurisdiction-select");
-  if ([...select.options].some((o) => o.value === preferred)) select.value = preferred;
+  // Move to a jurisdiction whose language matches (state corpora are in es).
+  const current = $("jurisdiction-select").value;
+  const target = localeOf(current) === locale
+    ? current
+    : (META.jurisdictions.find((j) => j.locale === locale) || {}).id;
+  renderJurisdictions(target);
 });
+
+// Picking a place sets the language to that jurisdiction's language.
+$("jurisdiction-select").addEventListener("change", (event) => {
+  const chosen = event.target.value;
+  const newLocale = localeOf(chosen);
+  if (newLocale !== locale) {
+    locale = newLocale;
+    $("lang-select").value = locale;
+    applyI18n();
+  }
+  renderJurisdictions(chosen);
+});
+
+function renderJurisdictions(selectedId) {
+  const select = $("jurisdiction-select");
+  const keep = selectedId || select.value;
+  select.textContent = "";
+  META.jurisdictions.forEach((jurisdiction) => {
+    const option = document.createElement("option");
+    option.value = jurisdiction.id;
+    option.textContent = jurisdiction["label_" + locale] || jurisdiction.label_es;
+    select.appendChild(option);
+  });
+  // Advertise scalability: other regions, shown but not yet selectable.
+  const soonWord = locale === "es" ? "próximamente" : "coming soon";
+  (META.coming_soon || []).forEach((entry) => {
+    const option = document.createElement("option");
+    option.disabled = true;
+    option.textContent = (entry[locale] || entry.es) + " · " + soonWord;
+    select.appendChild(option);
+  });
+  if (keep && [...select.options].some((o) => o.value === keep && !o.disabled)) {
+    select.value = keep;
+  } else {
+    const match = META.jurisdictions.find((j) => j.locale === locale);
+    if (match) select.value = match.id;
+  }
+}
 
 function renderSamples() {
   const container = $("sample-buttons");
@@ -228,24 +276,9 @@ function renderSamples() {
 async function loadMeta() {
   try {
     const response = await fetch("/api/meta");
-    const meta = await response.json();
-    const select = $("jurisdiction-select");
-    select.textContent = "";
-    meta.jurisdictions.forEach((jurisdiction) => {
-      const option = document.createElement("option");
-      option.value = jurisdiction.id;
-      option.textContent = jurisdiction.label;
-      select.appendChild(option);
-    });
-    // Advertise scalability: other regions, shown but not yet selectable.
-    (meta.coming_soon || []).forEach((label) => {
-      const option = document.createElement("option");
-      option.disabled = true;
-      option.textContent = label + " · " + (locale === "es" ? "próximamente" : "coming soon");
-      select.appendChild(option);
-    });
-    const preferred = locale === "es" ? "es-andalucia" : "alderbrook";
-    if ([...select.options].some((o) => o.value === preferred)) select.value = preferred;
+    META = await response.json();
+    const preferred = META.jurisdictions.find((j) => j.locale === locale);
+    renderJurisdictions(preferred ? preferred.id : undefined);
   } catch (e) { /* offline page preview: selector stays empty */ }
 }
 

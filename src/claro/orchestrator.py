@@ -84,7 +84,7 @@ class Orchestrator:
         with tracer.span("guardrails", "validate_input") as meta:
             check_input(narrative, locale)
             meta["detail"] = "Input accepted ({} chars, locale={}, jurisdiction={})".format(
-                len(narrative.strip()), locale, jur["label"]
+                len(narrative.strip()), locale, jur.get("label_es", jur["id"])
             )
 
         with tracer.span("safety", "redact_pii") as meta:

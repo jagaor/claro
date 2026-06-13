@@ -36,13 +36,17 @@ from ..config import KNOWLEDGE_DIR
 _SECTION_RE = re.compile(r"^###\s+(§[\d.]+)\s+(.+)$")
 
 # User-selectable jurisdictions. `includes` are corpus directory names that
-# stack (state + region). `coming_soon` advertises scalability in the UI.
+# stack (state + region). Each carries its natural `locale`: the UI language
+# follows the jurisdiction so a person never sees the interface in one
+# language and the (official-language) benefit rules in another. Labels are
+# bilingual so the selector itself is fully translated.
 SELECTABLE_JURISDICTIONS: List[Dict[str, Any]] = [
     {
         "id": "es-andalucia",
         "country": "España",
         "region": "Andalucía",
-        "label": "España · Andalucía",
+        "label_es": "España · Andalucía",
+        "label_en": "Spain · Andalusia",
         "locale": "es",
         "includes": ["es-estatal", "es-andalucia"],
     },
@@ -50,7 +54,8 @@ SELECTABLE_JURISDICTIONS: List[Dict[str, Any]] = [
         "id": "alderbrook",
         "country": "Alderbrook (demo)",
         "region": "—",
-        "label": "Alderbrook (demo, English)",
+        "label_es": "Alderbrook (demo)",
+        "label_en": "Alderbrook (demo)",
         "locale": "en",
         "includes": ["alderbrook"],
     },
@@ -58,9 +63,9 @@ SELECTABLE_JURISDICTIONS: List[Dict[str, Any]] = [
 
 # Shown disabled in the UI to make the multi-region design legible.
 COMING_SOON = [
-    "España · Madrid",
-    "España · Cataluña",
-    "España · Comunidad Valenciana",
+    {"es": "España · Madrid", "en": "Spain · Madrid"},
+    {"es": "España · Cataluña", "en": "Spain · Catalonia"},
+    {"es": "España · Comunidad Valenciana", "en": "Spain · Valencia"},
 ]
 
 
