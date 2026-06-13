@@ -99,7 +99,7 @@ encourages.
 ## Links
 
 - **Public GitHub repository:** `https://github.com/<TU-USUARIO>/claro`
-- **Demo video:** `<YOUTUBE-LINK>` (≤5 min)
+- **Demo video:** https://youtu.be/uvec_4EkyrU (≤5 min)
 - **Architecture diagram:** in the repo — `docs/images/architecture.svg`
   (also embedded in README)
 

@@ -248,7 +248,7 @@ docs/                      setup · architecture · a11y · RAI · demo script
 
 ## 🎬 Demo video
 
-▶️ **[Watch the 5-minute demo](https://example.com/REPLACE-WITH-YOUR-VIDEO-LINK)** *(YouTube)*
+▶️ **[Watch the 5-minute demo](https://youtu.be/uvec_4EkyrU)** *(YouTube)*
 
 ## 🏆 Built for Agents League
 
